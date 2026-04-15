@@ -1,0 +1,114 @@
+KARA LOAD TESTER SOURCE-AVAILABLE LICENSE
+Version 1.0
+Copyright (c) 2026 Berat Kara
+
+Project: kara-load-tester
+Original Author: Berat Kara
+Original Repository: https://github.com/beratkara/kara-load-tester
+
+1. DEFINITIONS
+
+"Software" means the kara-load-tester project, including its source code, documentation, configuration, examples, scripts, and any related files distributed in this repository.
+
+"Original Project" means the software identified above as kara-load-tester and its original repository at:
+https://github.com/beratkara/kara-load-tester
+
+"Derivative Work" means any modified version, adaptation, extension, translation, improvement, or fork of the Software.
+
+"Non-Commercial Use" means personal use, educational use, academic research, evaluation, testing, internal use within an organization, and open-source development, provided that no fee is charged for access to the Software or any Derivative Work, and the Software is not used to generate direct commercial revenue as a product or service.
+
+"Commercial Use" means any use of the Software or a Derivative Work:
+(a) for sale, resale, licensing, sublicensing, or monetization;
+(b) as part of a paid product or paid service;
+(c) to provide hosted, managed, or SaaS access for a fee or other commercial consideration;
+(d) for consulting, agency, enterprise, or customer-delivered work where the Software itself is a material part of the paid offering;
+(e) in any way primarily intended for commercial advantage or monetary compensation.
+
+2. LICENSE GRANT
+
+Subject to the terms of this License, you are granted a limited, worldwide, non-exclusive, non-transferable, revocable license to:
+
+(a) use the Software for Non-Commercial Use;
+(b) copy the Software for Non-Commercial Use;
+(c) modify the Software for Non-Commercial Use;
+(d) fork and redistribute the Software or Derivative Works for Non-Commercial Use only;
+(e) publish Derivative Works only under the conditions set out in this License.
+
+3. COMMERCIAL USE PROHIBITED
+
+You may not, without prior written permission from the copyright holder:
+
+(a) sell the Software or any Derivative Work;
+(b) resell, sublicense, or commercially distribute the Software or any Derivative Work;
+(c) offer the Software or any Derivative Work as a paid product;
+(d) offer the Software or any Derivative Work as a paid hosted service, managed service, or SaaS;
+(e) bundle the Software or any Derivative Work into a commercial offering;
+(f) use the Software or any Derivative Work in a way that generates direct revenue from access to, use of, or delivery of the Software.
+
+If you want to obtain commercial rights, you must receive prior written permission from the copyright holder.
+
+4. FORKS AND DERIVATIVE WORKS
+
+You may create forks and Derivative Works for Non-Commercial Use only.
+
+Any fork or Derivative Work that you publish or distribute must:
+
+(a) retain this License;
+(b) clearly state that it is a fork of the Original Project;
+(c) visibly and clearly attribute the Original Project, the original author, and the original repository;
+(d) not remove, obscure, or misrepresent the origin of the Software.
+
+The following attribution must appear clearly and visibly in:
+- the repository README, and
+- any project page or main documentation page for the fork or Derivative Work:
+
+"This project is derived from kara-load-tester by Berat Kara:
+https://github.com/beratkara/kara-load-tester"
+
+5. REQUIRED ATTRIBUTION
+
+You must retain all copyright, license, attribution, and origin notices included in the Software.
+
+If you distribute, publish, or make available any fork or Derivative Work, you must include visible attribution to:
+
+- Project name: kara-load-tester
+- Author: Berat Kara
+- Repository: https://github.com/beratkara/kara-load-tester
+
+You may add your own copyright notice for your modifications, but you may not remove or replace the original attribution.
+
+6. OPEN SOURCE FORKS
+
+If you publish a fork or Derivative Work, the source code of that fork or Derivative Work must be made available in a publicly accessible repository under this same License, unless the copyright holder gives prior written permission for a different arrangement.
+
+You may not publish a closed-source fork of this Software.
+
+7. NO TRADEMARK LICENSE
+
+This License does not grant any right to use the names, trademarks, logos, or branding of the original author except as required for truthful attribution under this License.
+
+8. TERMINATION
+
+Any violation of this License automatically terminates your rights under it.
+
+Upon termination, you must stop using, distributing, hosting, and offering the Software and any Derivative Work under this License.
+
+Sections that by their nature should survive termination shall survive, including but not limited to Sections 3, 4, 5, 7, 9, and 10.
+
+9. DISCLAIMER OF WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+
+10. LIMITATION OF LIABILITY
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR OTHER DEALINGS IN THE SOFTWARE.
+
+11. GOVERNING INTERPRETATION
+
+This License shall be interpreted to give maximum effect to the restrictions and attribution requirements stated herein, to the extent permitted by applicable law.
+
+12. CONTACT FOR COMMERCIAL PERMISSION
+
+For commercial licensing or permission requests, contact the copyright holder.
+
+END OF TERMS

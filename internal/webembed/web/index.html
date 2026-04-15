@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kara Load Tester</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  :root {
+    --bg:          #18191c;
+    --surface:     #212226;
+    --surface2:    #2a2b30;
+    --surface3:    #313237;
+    --border:      #38393f;
+    --border2:     #2e2f34;
+    --text:        #e8eaed;
+    --text-muted:  #9a9ca4;
+    --text-dim:    #55565e;
+    --accent:      #167135;
+    --accent-h:    #115c2b;
+    --accent-dim:  rgba(22,113,53,.15);
+    --accent-glow: rgba(22,113,53,.22);
+    --red:         #f06b6b;
+    --red-bg:      rgba(200,50,50,.12);
+    --red-border:  rgba(200,50,50,.35);
+    --green:       #4ade80;
+    --green-bg:    rgba(34,197,94,.1);
+    --yellow:      #fbbf24;
+    --blue:        #60a5fa;
+    --blue-bg:     rgba(96,165,250,.1);
+    --blue-border: rgba(96,165,250,.3);
+    --fh: 2.35rem;
+  }
+  * { box-sizing: border-box; }
+  :focus-visible { outline: none; }
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: .9rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  #app-nav    { flex-shrink: 0; }
+  #app-main   { flex: 1; overflow-y: auto; }
+  #app-footer { flex-shrink: 0; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+  }
+
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .nav-wordmark {
+    font-size: .8rem; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--text-muted); margin-right: .25rem;
+  }
+  .nav-btn {
+    padding: .35rem .9rem; border-radius: 6px; font-size: .83rem;
+    font-weight: 500; cursor: pointer; transition: .15s;
+    border: none; background: transparent; color: var(--text-muted);
+  }
+  .nav-btn.active  { background: var(--accent); color: #fff; }
+  .nav-btn:not(.active):hover { background: var(--surface2); color: var(--text); }
+
+  label {
+    font-size: .72rem; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--text-muted);
+    display: block; margin-bottom: .3rem;
+  }
+
+  .field {
+    height: var(--fh);
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 0 .8rem;
+    font-size: .875rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+  }
+  input.field, textarea.field {
+    display: block;
+    line-height: var(--fh);
+    padding-top: 0; padding-bottom: 0;
+  }
+  textarea.field {
+    height: auto; line-height: 1.5;
+    padding-top: .55rem; padding-bottom: .55rem;
+    resize: vertical;
+  }
+  .field::placeholder { color: #a8a8a8; }
+  .field:hover  { border-color: var(--surface3); background: var(--surface3); }
+  .field:focus, .field.open {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+    background: var(--surface3);
+  }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .cd-wrap { position: relative; width: 100%; user-select: none; }
+  .cd-trigger { cursor: pointer; justify-content: space-between; gap: .5rem; }
+  .cd-trigger .cd-val { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-chevron {
+    flex-shrink: 0; width: 14px; height: 14px; color: var(--text-muted);
+    transition: transform .18s;
+  }
+  .cd-wrap.open .cd-chevron { transform: rotate(180deg); }
+  .cd-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0; right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.45);
+    z-index: 200;
+    overflow: hidden;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .cd-wrap.open .cd-menu { display: block; }
+  .cd-opt {
+    padding: .55rem .85rem;
+    font-size: .875rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background .12s, color .12s;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+  }
+  .cd-opt:hover   { background: var(--surface3); color: var(--text); }
+  .cd-opt.selected { background: var(--accent-dim); color: var(--text); }
+  .cd-opt.selected::after {
+    content: '';
+    margin-left: auto;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .cd-menu::-webkit-scrollbar { width: 4px; }
+  .cd-menu::-webkit-scrollbar-track { background: transparent; }
+  .cd-menu::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .presets { display: flex; gap: .35rem; margin-top: .4rem; flex-wrap: wrap; }
+  .preset-btn {
+    height: 1.55rem;
+    padding: 0 .55rem;
+    background: var(--surface2);
+    color: #a8a8a8;
+    border: 1px solid var(--border2);
+    border-radius: 5px;
+    font-size: .7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .15s;
+    font-variant-numeric: tabular-nums;
+    font-family: inherit;
+    display: inline-flex; align-items: center;
+  }
+  .preset-btn:hover { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+  .auth-row  { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .auth-field { display: flex; flex-direction: column; }
+  .auth-field label { margin-bottom: .3rem; }
+
+  .btn-primary {
+    height: var(--fh);
+    padding: 0 1.4rem;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 7px; font-size: .875rem; font-weight: 600;
+    cursor: pointer; transition: background .15s;
+    display: inline-flex; align-items: center;
+  }
+  .btn-primary:hover    { background: var(--accent-h); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-stop-main {
+    height: var(--fh);
+    padding: 0 1.4rem;
+    background: transparent; color: var(--red);
+    border: 1px solid var(--red-border); border-radius: 7px;
+    font-size: .875rem; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+    display: inline-flex; align-items: center;
+  }
+  .btn-stop-main:hover { background: var(--red-bg); }
+  .btn-secondary {
+    height: 2rem;
+    padding: 0 .75rem;
+    background: var(--surface2); color: var(--text-muted);
+    border: 1px solid var(--border); border-radius: 6px;
+    font-size: .78rem; font-weight: 500; cursor: pointer; transition: .15s;
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
+  .btn-secondary:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-danger {
+    height: 2rem;
+    padding: 0 .75rem;
+    background: transparent; color: var(--red);
+    border: 1px solid var(--red-border); border-radius: 6px;
+    font-size: .78rem; font-weight: 500; cursor: pointer; transition: background .15s;
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .btn-danger:hover { background: var(--red-bg); }
+
+  .metric-label {
+    font-size: .66rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--text-muted);
+  }
+  .metric-value {
+    font-size: 1.35rem; font-weight: 700; color: var(--text);
+    margin-top: .2rem; font-variant-numeric: tabular-nums;
+  }
+
+  .bar-track { background: var(--surface2); border: 1px solid var(--border); border-radius: 99px; height: 7px; overflow: hidden; }
+  .bar-fill  { background: var(--accent); border-radius: 99px; height: 100%; transition: width .3s; }
+
+  .badge {
+    display: inline-block; padding: .15rem .5rem; border-radius: 4px;
+    font-size: .7rem; font-weight: 700; letter-spacing: .03em;
+  }
+  .badge-green   { background: var(--green-bg);   color: var(--green);  border: 1px solid rgba(74,222,128,.2); }
+  .badge-red     { background: var(--red-bg);     color: var(--red);    border: 1px solid var(--red-border); }
+  .badge-blue    { background: var(--blue-bg);    color: var(--blue);   border: 1px solid var(--blue-border); }
+  .badge-gray    { background: var(--surface2);   color: var(--text-muted); border: 1px solid var(--border); }
+  .badge-running { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(22,113,53,.3); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+  th {
+    text-align: left; padding: .6rem .9rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted); font-weight: 700;
+    font-size: .67rem; text-transform: uppercase; letter-spacing: .06em;
+    white-space: nowrap; background: var(--surface);
+  }
+  td { padding: .6rem .9rem; border-bottom: 1px solid var(--border2); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  .hist-tbody tr.data-row:hover td { background: var(--surface2); }
+  .detail-row > td {
+    background: #141518 !important;
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .09em; color: var(--text-muted); margin-bottom: 1rem;
+  }
+
+  .dot-live {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); margin-right: .4rem;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:.3; } }
+
+  .warning-banner {
+    background: rgba(200,50,50,.07);
+    border: 1px solid var(--red-border);
+    border-left: 3px solid var(--red);
+    border-radius: 8px; padding: .85rem 1.1rem;
+    display: flex; align-items: flex-start; gap: .75rem;
+  }
+  .warning-icon { flex-shrink:0; width:15px; height:15px; margin-top:3px; color: var(--red); }
+  .warning-body { flex: 1; }
+  .warning-title {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--red); margin-bottom: .5rem;
+  }
+  .warning-list {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: .3rem;
+  }
+  .warning-list li {
+    font-size: .79rem; color: var(--text-muted); line-height: 1.5;
+    display: flex; align-items: baseline; gap: .5rem;
+  }
+  .warning-list li::before {
+    content: '';
+    flex-shrink: 0;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--red); margin-top: .4rem;
+  }
+  .warning-list strong { color: #e8eaed; font-weight: 600; }
+
+  .ch-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: .5rem;
+    align-items: center;
+  }
+  .ch-remove {
+    height: var(--fh); width: var(--fh);
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text-dim);
+    cursor: pointer; transition: .15s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .ch-remove:hover { border-color: var(--red-border); color: var(--red); background: var(--red-bg); }
+  .ch-add {
+    height: 1.8rem; padding: 0 .75rem;
+    background: transparent; border: 1px dashed var(--border);
+    border-radius: 7px; color: var(--text-muted);
+    cursor: pointer; transition: .15s; font-size: .78rem; font-family: inherit;
+    display: inline-flex; align-items: center; gap: .35rem;
+    margin-top: .4rem;
+  }
+  .ch-add:hover { border-color: var(--accent); color: var(--accent); }
+
+  footer { border-top: 1px solid var(--border); padding: 1rem 0 1.25rem; }
+  .footer-inner {
+    max-width: 60rem; margin: 0 auto; padding: 0 1.25rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .footer-name a {
+    font-size: .73rem; font-weight: 600; color: var(--text-muted);
+    letter-spacing: .03em; text-decoration: none; transition: color .15s;
+  }
+  .footer-name a:hover { color: var(--text); }
+  .footer-version { font-size: .7rem; color: var(--text-dim); font-family: monospace; letter-spacing: .04em; }
+
+  .sample-csv {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: .7rem 1rem;
+    font-family: monospace;
+    font-size: .74rem;
+    color: var(--text-muted);
+    white-space: pre;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+
+  .ac-block {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .ac-header {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .75rem 1rem;
+    cursor: pointer;
+    background: var(--surface2);
+    user-select: none;
+    transition: background .15s;
+  }
+  .ac-header:hover { background: var(--surface3); }
+  .ac-title {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    flex: 1;
+  }
+  .ac-badge {
+    font-size: .68rem;
+    font-weight: 600;
+    padding: .1rem .45rem;
+    border-radius: 3px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    letter-spacing: .02em;
+  }
+  .ac-chevron {
+    flex-shrink: 0;
+    width: 14px; height: 14px;
+    color: var(--text-dim);
+    transition: transform .2s;
+  }
+  .ac-block.open .ac-chevron { transform: rotate(180deg); }
+  .ac-body {
+    display: none;
+    padding: 1rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .ac-block.open .ac-body { display: block; }
+</style>
+</head>
+<body>
+
+<div id="app-nav">
+<nav>
+  <div class="max-w-5xl mx-auto px-5 py-3 flex items-center gap-3">
+    <span class="nav-wordmark">Kara Load Tester</span>
+    <div style="width:1px;height:13px;background:var(--border);margin:0 .2rem"></div>
+    <button id="nav-new"      class="nav-btn active" onclick="showPage('new')">New Test</button>
+    <button id="nav-proxies"  class="nav-btn"        onclick="showPage('proxies')">Proxies</button>
+    <button id="nav-history"  class="nav-btn"        onclick="showPage('history')">History</button>
+    <button id="nav-settings" class="nav-btn"        onclick="showPage('settings')">Settings</button>
+    <div id="global-badge" class="ml-auto hidden">
+      <span class="badge badge-running"><span class="dot-live"></span>Running</span>
+    </div>
+  </div>
+</nav>
+</div>
+
+<div id="app-main">
+
+<div id="page-new" class="max-w-5xl mx-auto px-5 py-6 space-y-4">
+
+  <div class="warning-banner">
+    <svg class="warning-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+    </svg>
+    <div class="warning-body">
+      <div class="warning-title">Sorumluluk Reddi</div>
+      <ul class="warning-list">
+        <li>Bu ara&ccedil; yalnizca <strong>a&ccedil;ik&ccedil;a yetkilendirildi&gbreve;iniz</strong> sistemler, a&gbreve;lar ve servisler &uuml;zerinde kullanilmalidir.</li>
+        <li>Yetkisiz sistemlere kar&scedil;i yapilacak kullanim <strong>hukuki ve cezai sonu&ccedil;lar</strong> do&gbreve;urabilir.</li>
+        <li>Yo&gbreve;un trafik, stres veya y&uuml;k testleri hedef sistemin <strong>yava&scedil;lamasina, hizmet veremez hale gelmesine</strong> veya kesintiye u&gbreve;ramasina neden olabilir.</li>
+        <li>Test sirasinda kullanilan <strong>IP adresi ve ba&gbreve;lanti kayitlari</strong> hedef sistem tarafindan tespit edilebilir, loglanabilir ve ilgili kurum veya ki&scedil;ilerle paylasilabilir.</li>
+        <li>Hedef ortam &uuml;zerinde test yapabilmek i&ccedil;in gerekli <strong>izin ve onaylarin</strong> alindiginden emin olunmalidir.</li>
+        <li>Aracin kullanim &scedil;ekli, amaci ve do&gbreve;uraca&gbreve;i sonu&ccedil;lar <strong>tamamen kullaniciya aittir</strong>.</li>
+        <li>Olu&scedil;abilecek <strong>zarar, hizmet kesintisi, veri kaybi, yasal ihtilaf veya di&gbreve;er sonu&ccedil;lardan</strong> yalnizca kullanici sorumludur.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="form-panel" class="card" style="padding:1.25rem">
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" style="margin-bottom:1rem">
+      <div class="md:col-span-2">
+        <label>URL</label>
+        <input id="f-url" class="field" type="url" placeholder="https://example.com/api/endpoint"/>
+      </div>
+      <div>
+        <label>Method</label>
+        <div class="cd-wrap" id="cd-method">
+          <div class="field cd-trigger" onclick="cdToggle('cd-method')">
+            <span class="cd-val">GET</span>
+            <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+          </div>
+          <div class="cd-menu">
+            <div class="cd-opt selected" onclick="cdSelect('cd-method','GET')">GET</div>
+            <div class="cd-opt" onclick="cdSelect('cd-method','POST')">POST</div>
+            <div class="cd-opt" onclick="cdSelect('cd-method','PUT')">PUT</div>
+            <div class="cd-opt" onclick="cdSelect('cd-method','PATCH')">PATCH</div>
+            <div class="cd-opt" onclick="cdSelect('cd-method','DELETE')">DELETE</div>
+            <div class="cd-opt" onclick="cdSelect('cd-method','HEAD')">HEAD</div>
+          </div>
+          <input type="hidden" id="f-method" value="GET"/>
+        </div>
+      </div>
+      <div>
+        <label>Content-Type</label>
+        <div class="cd-wrap" id="cd-ct">
+          <div class="field cd-trigger" onclick="cdToggle('cd-ct')">
+            <span class="cd-val">application/json</span>
+            <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+          </div>
+          <div class="cd-menu">
+            <div class="cd-opt selected" onclick="cdSelect('cd-ct','application/json')">application/json</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','application/x-www-form-urlencoded')">application/x-www-form-urlencoded</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','multipart/form-data')">multipart/form-data</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','text/plain')">text/plain</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','text/xml')">text/xml</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','application/xml')">application/xml</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','text/html')">text/html</div>
+            <div class="cd-opt" onclick="cdSelect('cd-ct','application/octet-stream')">application/octet-stream</div>
+          </div>
+          <input type="hidden" id="f-content-type" value="application/json"/>
+        </div>
+      </div>
+      <div>
+        <label>Concurrent Users</label>
+        <input id="f-users" class="field" type="number" value="10" min="1" placeholder="10"/>
+        <div class="presets">
+          <button class="preset-btn" onclick="setUsers(10)">10</button>
+          <button class="preset-btn" onclick="setUsers(50)">50</button>
+          <button class="preset-btn" onclick="setUsers(100)">100</button>
+          <button class="preset-btn" onclick="setUsers(500)">500</button>
+          <button class="preset-btn" onclick="setUsers(1000)">1 000</button>
+          <button class="preset-btn" onclick="setUsers(10000)">10 000</button>
+          <button class="preset-btn" onclick="setUsers(50000)">50 000</button>
+          <button class="preset-btn" onclick="setUsers(100000)">100 000</button>
+        </div>
+      </div>
+      <div>
+        <label>Duration</label>
+        <input id="f-duration" class="field" type="text" value="30s" placeholder="e.g. 30s, 2m, 1h"/>
+        <div class="presets">
+          <button class="preset-btn" onclick="setDuration('15s')">15s</button>
+          <button class="preset-btn" onclick="setDuration('30s')">30s</button>
+          <button class="preset-btn" onclick="setDuration('1m')">1m</button>
+          <button class="preset-btn" onclick="setDuration('5m')">5m</button>
+          <button class="preset-btn" onclick="setDuration('10m')">10m</button>
+        </div>
+      </div>
+      <div id="f-body-wrap" class="md:col-span-2 hidden">
+        <label>Request Body</label>
+        <textarea id="f-body" class="field" rows="4" placeholder='{"key":"value"}'></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:.5rem">
+
+      <div class="ac-block" id="ac-auth">
+        <div class="ac-header" onclick="acToggle('ac-auth')">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 016 0v2"/></svg>
+          <span class="ac-title">Authentication</span>
+          <span id="ac-auth-badge" class="ac-badge" style="display:none">set</span>
+          <svg class="ac-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+        </div>
+        <div class="ac-body">
+          <div class="grid grid-cols-1 gap-4">
+            <div>
+              <label>Authorization</label>
+              <div style="display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap">
+                <div style="width:210px;flex-shrink:0;display:flex;flex-direction:column;gap:.3rem">
+                  <label style="visibility:hidden;margin-bottom:0">Type</label>
+                  <div class="cd-wrap" id="cd-auth">
+                    <div class="field cd-trigger" onclick="cdToggle('cd-auth')">
+                      <span class="cd-val">No Auth</span>
+                      <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                    </div>
+                    <div class="cd-menu">
+                      <div class="cd-opt selected" onclick="cdSelectAuth('')">No Auth</div>
+                      <div class="cd-opt" onclick="cdSelectAuth('bearer')">Bearer Token</div>
+                      <div class="cd-opt" onclick="cdSelectAuth('basic')">Basic Auth</div>
+                      <div class="cd-opt" onclick="cdSelectAuth('apikey-header')">API Key &mdash; Header</div>
+                      <div class="cd-opt" onclick="cdSelectAuth('apikey-query')">API Key &mdash; Query Param</div>
+                    </div>
+                    <input type="hidden" id="f-auth-type" value=""/>
+                  </div>
+                </div>
+                <div id="f-auth-fields" style="flex:1;min-width:200px;display:none;align-items:flex-end"></div>
+              </div>
+            </div>
+            <div>
+              <label>Auth Login <span style="font-weight:400;text-transform:none;font-size:.72rem;color:var(--text-dim)">(optional — pre-request login, stores session cookie)</span></label>
+              <div style="display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap" id="auth-login-section">
+                <div style="flex:1;min-width:200px">
+                  <input id="f-auth-url" class="field" type="url" placeholder="Login page / endpoint URL" oninput="toggleAuthLoginFields();acUpdateAuthBadge()"/>
+                </div>
+                <div style="width:130px;flex-shrink:0">
+                  <div class="cd-wrap" id="cd-auth-mode">
+                    <div class="field cd-trigger" onclick="cdToggle('cd-auth-mode')">
+                      <span class="cd-val">Each Request</span>
+                      <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                    </div>
+                    <div class="cd-menu">
+                      <div class="cd-opt selected" onclick="cdSelect('cd-auth-mode','each');document.getElementById('f-auth-mode').value='each'">Each Request</div>
+                      <div class="cd-opt" onclick="cdSelect('cd-auth-mode','once');document.getElementById('f-auth-mode').value='once'">Once Per Worker</div>
+                    </div>
+                    <input type="hidden" id="f-auth-mode" value="each"/>
+                  </div>
+                </div>
+              </div>
+              <div id="auth-json-fields" style="display:none;margin-top:.6rem">
+                <label style="margin-bottom:.3rem">Login Request Body (JSON)</label>
+                <textarea id="f-auth-body" class="field" rows="3" placeholder='{"username":"admin","password":"secret"}'></textarea>
+              </div>
+              <div id="auth-form-fields" style="display:none;margin-top:.6rem">
+                <div style="font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem">Form Login Credentials</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.5rem">
+                  <div><label>Username Field</label><input id="f-form-username-field" class="field" type="text" placeholder="e.g. username"/></div>
+                  <div><label>Password Field</label><input id="f-form-password-field" class="field" type="text" placeholder="e.g. password"/></div>
+                  <div><label>Username</label><input id="f-form-username" class="field" type="text" placeholder="admin"/></div>
+                  <div><label>Password</label><input id="f-form-password" class="field" type="password" placeholder="••••••••"/></div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label style="margin-bottom:.3rem">Mode</label>
+              <label style="display:flex;align-items:center;gap:.45rem;cursor:pointer;text-transform:none;font-size:.875rem;font-weight:400;letter-spacing:0;color:var(--text);margin-bottom:0">
+                <input type="checkbox" id="f-browser-mode" onchange="toggleBrowserMode()" style="width:15px;height:15px;accent-color:var(--accent);cursor:pointer"/>
+                Browser simulation mode
+                <span style="font-size:.75rem;color:var(--text-muted)">(fetches HTML then sub-resources: JS, CSS, images)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-block" id="ac-headers">
+        <div class="ac-header" onclick="acToggle('ac-headers')">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h12M2 8h8M2 12h5"/></svg>
+          <span class="ac-title">Headers &amp; Cookies</span>
+          <span id="ac-headers-badge" class="ac-badge" style="display:none">0</span>
+          <svg class="ac-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+        </div>
+        <div class="ac-body">
+          <div style="display:flex;flex-direction:column;gap:1rem">
+            <div>
+              <label>Custom Headers</label>
+              <div id="ch-list" style="display:flex;flex-direction:column;gap:.45rem"></div>
+              <button class="ch-add" onclick="chAdd();acUpdateHeadersBadge()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="1" x2="6" y2="11"/><line x1="1" y1="6" x2="11" y2="6"/></svg>
+                Add Header
+              </button>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+                <label style="margin-bottom:0">Cookies</label>
+                <label class="ch-add" style="margin-top:0;cursor:pointer">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 1v10M1 6h10"/></svg>
+                  Import File
+                  <input type="file" accept=".txt,.json" style="display:none" onchange="ckImportFile(this)"/>
+                </label>
+              </div>
+              <div id="ck-list" style="display:flex;flex-direction:column;gap:.45rem"></div>
+              <button class="ch-add" onclick="ckAdd();acUpdateHeadersBadge()">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="1" x2="6" y2="11"/><line x1="1" y1="6" x2="11" y2="6"/></svg>
+                Add Cookie
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-block" id="ac-rate">
+        <div class="ac-header" onclick="acToggle('ac-rate')">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><polyline points="8 5 8 8 10.5 8"/></svg>
+          <span class="ac-title">Rate &amp; Timeout</span>
+          <svg class="ac-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+        </div>
+        <div class="ac-body">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label>Request Rate (per user)</label>
+              <div class="cd-wrap" id="cd-req-rate">
+                <div class="field cd-trigger" onclick="cdToggle('cd-req-rate')">
+                  <span class="cd-val">As Fast As Possible</span>
+                  <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                </div>
+                <div class="cd-menu">
+                  <div class="cd-opt selected" onclick="cdSelectRate(0,'As Fast As Possible')">As Fast As Possible</div>
+                  <div class="cd-opt" onclick="cdSelectRate(1000,'1 req / sec')">1 req / sec</div>
+                  <div class="cd-opt" onclick="cdSelectRate(500,'2 req / sec')">2 req / sec</div>
+                  <div class="cd-opt" onclick="cdSelectRate(200,'5 req / sec')">5 req / sec</div>
+                  <div class="cd-opt" onclick="cdSelectRate(100,'10 req / sec')">10 req / sec</div>
+                </div>
+                <input type="hidden" id="f-req-interval" value="0"/>
+              </div>
+            </div>
+            <div>
+              <label>Request Timeout (ms, 0 = none)</label>
+              <input id="f-req-timeout" class="field" type="number" value="0" min="0" placeholder="e.g. 5000"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-block" id="ac-ramp">
+        <div class="ac-header" onclick="acToggle('ac-ramp')">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 12 6 6 10 9 14 3"/></svg>
+          <span class="ac-title">Ramp-up &amp; Thresholds</span>
+          <span id="ac-ramp-badge" class="ac-badge" style="display:none">set</span>
+          <svg class="ac-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+        </div>
+        <div class="ac-body">
+          <div style="display:flex;flex-direction:column;gap:1rem">
+            <div>
+              <label style="margin-bottom:.6rem">Ramp-up / Ramp-down</label>
+              <div style="display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap">
+                <div style="flex:1;min-width:130px">
+                  <label style="margin-bottom:.25rem">Ramp-up süresi</label>
+                  <input id="f-ramp-up" class="field" type="text" placeholder="ör. 30s, 1m (boş = yok)" oninput="acUpdateRampBadge()"/>
+                </div>
+                <div style="flex:1;min-width:130px">
+                  <label style="margin-bottom:.25rem">Ramp-down süresi</label>
+                  <input id="f-ramp-down" class="field" type="text" placeholder="ör. 15s (boş = yok)"/>
+                </div>
+                <div style="width:200px;flex-shrink:0">
+                  <label style="margin-bottom:.25rem">Ramp modu</label>
+                  <div class="cd-wrap" id="cd-ramp-mode">
+                    <div class="field cd-trigger" onclick="cdToggle('cd-ramp-mode')">
+                      <span class="cd-val">Kademeli (doğrusal)</span>
+                      <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                    </div>
+                    <div class="cd-menu">
+                      <div class="cd-opt selected" onclick="cdSelect('cd-ramp-mode','kademeli');document.getElementById('f-ramp-mode').value='kademeli';toggleRampSteps()">Kademeli (doğrusal)</div>
+                      <div class="cd-opt" onclick="cdSelect('cd-ramp-mode','basamakli');document.getElementById('f-ramp-mode').value='basamakli';toggleRampSteps()">Basamaklı (adım adım)</div>
+                    </div>
+                    <input type="hidden" id="f-ramp-mode" value="kademeli"/>
+                  </div>
+                </div>
+                <div id="f-ramp-steps-wrap" style="width:110px;flex-shrink:0;display:none">
+                  <label style="margin-bottom:.25rem">Adım sayısı</label>
+                  <input id="f-ramp-steps" class="field" type="number" value="5" min="2" max="100"/>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label style="margin-bottom:.4rem">Eşikler (Thresholds) <span style="font-weight:400;text-transform:none;font-size:.72rem;color:var(--text-dim)">(opsiyonel — başarı/başarısız kriteri)</span></label>
+              <div id="threshold-rows" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.5rem"></div>
+              <button type="button" onclick="addThresholdRow();acUpdateRampBadge()" style="display:inline-flex;align-items:center;gap:.35rem;background:transparent;border:1px solid var(--border);color:var(--text-muted);padding:.3rem .7rem;border-radius:6px;font-size:.78rem;cursor:pointer;font-family:inherit">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="1" x2="6" y2="11"/><line x1="1" y1="6" x2="11" y2="6"/></svg>
+                Eşik Ekle
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-block" id="ac-proxy">
+        <div class="ac-header" onclick="acToggle('ac-proxy')">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M6 8h2.5M10 4.7l-2 2M10 11.3l-2-2"/></svg>
+          <span class="ac-title">Proxy</span>
+          <span id="ac-proxy-badge" class="ac-badge" style="display:none">set</span>
+          <svg class="ac-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+        </div>
+        <div class="ac-body">
+          <div style="display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap">
+            <div style="width:210px;flex-shrink:0">
+              <div class="cd-wrap" id="cd-proxy-mode">
+                <div class="field cd-trigger" onclick="cdToggle('cd-proxy-mode')">
+                  <span class="cd-val">No Proxy</span>
+                  <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                </div>
+                <div class="cd-menu">
+                  <div class="cd-opt selected" onclick="cdSelectProxyMode('none')">No Proxy</div>
+                  <div class="cd-opt" onclick="cdSelectProxyMode('all')">Use All Working</div>
+                  <div class="cd-opt" onclick="cdSelectProxyMode('single')">Use Single Proxy</div>
+                </div>
+                <input type="hidden" id="f-proxy-mode" value="none"/>
+              </div>
+            </div>
+            <div id="f-proxy-single-wrap" style="flex:1;min-width:200px;display:none">
+              <div class="cd-wrap" id="cd-proxy-single">
+                <div class="field cd-trigger" onclick="cdToggle('cd-proxy-single')">
+                  <span class="cd-val" style="color:#a8a8a8">Select proxy&#8230;</span>
+                  <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+                </div>
+                <div class="cd-menu" id="cd-proxy-single-menu">
+                  <div class="cd-opt" style="color:var(--text-dim)">Loading&#8230;</div>
+                </div>
+                <input type="hidden" id="f-proxy-id" value=""/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="display:flex;gap:.6rem;margin-top:1.25rem">
+      <button class="btn-primary" id="btn-start" onclick="startTest()">Start Test</button>
+      <button class="btn-stop-main hidden" id="btn-stop" onclick="stopTest()">Stop</button>
+    </div>
+  </div>
+
+  <div id="spawn-panel" class="card hidden">
+    <div class="flex items-center justify-between mb-3">
+      <div class="section-title" style="margin-bottom:0"><span class="dot-live"></span>Preparing</div>
+      <span id="spawn-pct" style="font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)">0%</span>
+    </div>
+    <div class="bar-track mb-3"><div class="bar-fill" id="spawn-bar" style="width:0%"></div></div>
+    <div style="font-size:.78rem;color:var(--text-muted);text-align:center">
+      Starting workers: <span id="spawn-count" style="font-weight:700;color:var(--text)">0</span> / <span id="spawn-total" style="font-weight:700;color:var(--text)">0</span>
+    </div>
+  </div>
+
+  <div id="progress-panel" class="card hidden">
+    <div class="flex items-center justify-between mb-3">
+      <div class="section-title" style="margin-bottom:0"><span class="dot-live"></span>Running</div>
+      <span id="prog-pct" style="font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)">0%</span>
+    </div>
+    <div class="bar-track mb-4"><div class="bar-fill" id="prog-bar" style="width:0%"></div></div>
+    <div class="grid grid-cols-5 gap-3">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem">
+        <div class="metric-label">Requests</div><div class="metric-value" id="prog-total">0</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem">
+        <div class="metric-label">In-Flight</div><div class="metric-value" id="prog-inflight" style="color:var(--accent)">0</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem">
+        <div class="metric-label">Errors</div><div class="metric-value" id="prog-errors" style="color:var(--red)">0</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem">
+        <div class="metric-label">Timed Out</div><div class="metric-value" id="prog-timedout" style="color:var(--yellow)">0</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem">
+        <div class="metric-label">Elapsed</div><div class="metric-value" id="prog-elapsed">0s</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-panel" class="hidden space-y-4">
+    <div class="section-title">Results</div>
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div class="card"><div class="metric-label">Total Requests</div><div class="metric-value" id="r-total">&#8212;</div></div>
+      <div class="card"><div class="metric-label">Errors</div><div class="metric-value" id="r-errors" style="color:var(--red)">&#8212;</div></div>
+      <div class="card"><div class="metric-label">Timed Out</div><div class="metric-value" id="r-timedout" style="color:var(--yellow)">&#8212;</div></div>
+      <div class="card"><div class="metric-label">Throughput</div><div class="metric-value" id="r-throughput">&#8212;</div></div>
+      <div class="card"><div class="metric-label">Duration</div><div class="metric-value" id="r-duration">&#8212;</div></div>
+    </div>
+    <div class="grid grid-cols-3 md:grid-cols-6 gap-3">
+      <div class="card"><div class="metric-label">Ortalama</div><div style="font-size:.65rem;color:var(--text-dim);margin-bottom:.35rem">tüm isteklerin ort. süresi</div><div class="metric-value" id="r-avg" style="color:var(--accent)">&#8212;</div></div>
+      <div class="card"><div class="metric-label">Min</div><div style="font-size:.65rem;color:var(--text-dim);margin-bottom:.35rem">en hızlı istek</div><div class="metric-value" id="r-min">&#8212;</div></div>
+      <div class="card"><div class="metric-label">Max</div><div style="font-size:.65rem;color:var(--text-dim);margin-bottom:.35rem">en yavaş istek</div><div class="metric-value" id="r-max">&#8212;</div></div>
+      <div class="card"><div class="metric-label">P50 <span style="font-weight:400;font-size:.7rem">(Medyan)</span></div><div style="font-size:.65rem;color:var(--text-dim);margin-bottom:.35rem">isteklerin %50'si bu süreden hızlı</div><div class="metric-value" id="r-p50">&#8212;</div></div>
+      <div class="card"><div class="metric-label">P95</div><div style="font-size:.65rem;color:var(--text-dim);margin-bottom:.35rem">isteklerin %95'i bu süreden hızlı</div><div class="metric-value" id="r-p95">&#8212;</div></div>
+      <div class="card"><div class="metric-label">P99</div><div style="font-size:.65rem;color:var(--text-dim);margin-bottom:.35rem">isteklerin %99'u bu süreden hızlı</div><div class="metric-value" id="r-p99">&#8212;</div></div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card"><div class="metric-label" style="margin-bottom:.7rem">Latency (ms)</div><div id="chart-latency" style="height:260px"></div></div>
+      <div class="card"><div class="metric-label" style="margin-bottom:.7rem">Status Codes</div><div id="chart-status" style="height:260px"></div></div>
+    </div>
+    <div id="r-errors-table-wrap" class="card hidden">
+      <div class="metric-label" style="margin-bottom:.7rem">Transport Errors</div>
+      <table><thead><tr><th>Error</th><th>Count</th></tr></thead>
+      <tbody id="r-errors-table"></tbody></table>
+    </div>
+
+    <div id="r-thresholds-wrap" class="card" style="display:none">
+      <div class="metric-label" style="margin-bottom:.7rem">Eşikler (Thresholds)</div>
+      <table style="width:100%">
+        <thead>
+          <tr>
+            <th>Metrik</th>
+            <th>Kural</th>
+            <th>Gerçekleşen</th>
+            <th>Sonuç</th>
+          </tr>
+        </thead>
+        <tbody id="r-thresholds-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="page-proxies" class="hidden max-w-5xl mx-auto px-5 py-6 space-y-4">
+  <div class="flex items-center justify-between" style="flex-wrap:wrap;gap:.5rem">
+    <div class="section-title" style="margin-bottom:0">Proxy Manager</div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+      <button class="btn-secondary" onclick="loadProxies()">Refresh</button>
+      <button class="btn-secondary" id="btn-test-all" onclick="testAllProxies()">Test All</button>
+      <label class="btn-secondary" style="cursor:pointer">
+        Import Csv
+        <input type="file" accept=".csv,.txt" style="display:none" onchange="importProxiesCSV(this)"/>
+      </label>
+      <button class="btn-secondary" onclick="exportProxiesCSV()">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Add Proxy</div>
+    <div style="display:flex;gap:.55rem;flex-wrap:wrap;align-items:flex-end">
+      <div style="width:130px;flex-shrink:0">
+        <label>Type</label>
+        <div class="cd-wrap" id="cd-np-type">
+          <div class="field cd-trigger" onclick="cdToggle('cd-np-type')">
+            <span class="cd-val">socks5</span>
+            <svg class="cd-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>
+          </div>
+          <div class="cd-menu">
+            <div class="cd-opt selected" onclick="cdSelect('cd-np-type','socks5')">socks5</div>
+            <div class="cd-opt" onclick="cdSelect('cd-np-type','socks4')">socks4</div>
+            <div class="cd-opt" onclick="cdSelect('cd-np-type','http')">http</div>
+          </div>
+          <input type="hidden" id="np-type" value="socks5"/>
+        </div>
+      </div>
+      <div style="flex:2;min-width:140px">
+        <label>Host</label>
+        <input id="np-host" class="field" type="text" placeholder="192.168.1.1 or [::1]"/>
+      </div>
+      <div style="width:90px;flex-shrink:0">
+        <label>Port</label>
+        <input id="np-port" class="field" type="number" placeholder="1080" min="1" max="65535"/>
+      </div>
+      <div style="flex:1;min-width:120px">
+        <label>Username</label>
+        <input id="np-user" class="field" type="text" placeholder="optional"/>
+      </div>
+      <div style="flex:1;min-width:120px">
+        <label>Password</label>
+        <input id="np-pass" class="field" type="password" placeholder="optional"/>
+      </div>
+      <div>
+        <button class="btn-primary" onclick="addProxy()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:1.25rem">
+    <div class="section-title">Sample CSV Format</div>
+    <div class="sample-csv">type,host,port,username,password
+socks5,192.168.1.100,1080,,
+socks5,10.0.0.5,1080,user1,pass1
+socks4,203.0.113.45,1080,,
+http,198.51.100.10,3128,proxyuser,proxypass
+socks5,2001:db8::1,1080,,
+socks5,[2001:db8:85a3::8a2e:370:7334],1080,user2,pass2</div>
+    <div style="font-size:.74rem;color:var(--text-dim);margin-top:.6rem">Header row is optional. IPv6 addresses can be bare or wrapped in brackets.</div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div id="proxy-table-status" style="display:none;padding:1.25rem;color:var(--text-muted);text-align:center;font-size:.85rem">Loading&#8230;</div>
+    <div style="overflow-x:auto">
+      <table id="proxy-table" style="display:none">
+        <thead>
+          <tr>
+            <th>#</th><th>Type</th><th>Host</th><th>Port</th><th>Auth</th>
+            <th>Status</th><th>Latency</th><th>Last Tested</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="proxy-tbody"></tbody>
+      </table>
+    </div>
+    <div id="proxy-empty" style="display:none;padding:2.5rem;text-align:center;color:var(--text-muted);font-size:.85rem">
+      No proxies yet. Add one above or import a CSV file.
+    </div>
+  </div>
+</div>
+
+<div id="page-history" class="hidden max-w-5xl mx-auto px-5 py-6 space-y-4">
+  <div class="flex items-center justify-between">
+    <div class="section-title" style="margin-bottom:0">Test History</div>
+    <button class="btn-secondary" onclick="loadHistory()">Refresh</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Date</th><th>URL</th><th>Method</th>
+            <th>Users</th><th>Duration</th><th>Total</th><th>Errors</th>
+            <th>P95 (ms)</th><th>Req/s</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="history-body" class="hist-tbody">
+          <tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:2rem">Loading&#8230;</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Settings page -->
+<div id="page-settings" class="hidden max-w-5xl mx-auto px-5 py-6 space-y-4">
+  <div class="section-title">Ayarlar</div>
+  <p style="font-size:.82rem;color:var(--text-muted);margin:0">
+    Hatalı istekler (4xx/5xx ve transport hataları) etkinleştirdiğiniz log sistemlerine iletilir. Birden fazlasını aynı anda kullanabilirsiniz.
+  </p>
+
+  <!-- SQLite card -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem">
+      <div style="font-size:.95rem;font-weight:700;color:var(--text)">SQLite (Yerel Veritabanı)</div>
+      <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--text-muted);margin-bottom:0">
+        <input type="checkbox" id="s-sqlite-enabled" style="width:14px;height:14px;accent-color:var(--accent);cursor:pointer"/>
+        Etkin
+      </label>
+    </div>
+    <p style="font-size:.8rem;color:var(--text-muted);margin:0">
+      Hatalı istekler cihazınızdaki SQLite veritabanına kaydedilir. Geçmiş sekmesinden detaylı inceleme yapabilirsiniz.
+    </p>
+  </div>
+
+  <!-- Graylog integration card -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem">
+      <div style="font-size:.95rem;font-weight:700;color:var(--text)">Graylog Entegrasyonu</div>
+      <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--text-muted);margin-bottom:0">
+        <input type="checkbox" id="s-graylog-enabled" style="width:14px;height:14px;accent-color:var(--accent);cursor:pointer" onchange="toggleGraylogFields()"/>
+        Etkin
+      </label>
+    </div>
+    <p style="font-size:.8rem;color:var(--text-muted);margin:0 0 1rem">
+      Hatalı istekleri Graylog'a GELF HTTP formatında iletir.
+      Graylog'da <strong style="color:var(--text)">GELF HTTP Input</strong> oluşturup portunu açmanız gerekir (varsayılan: 12201).
+    </p>
+    <div id="graylog-fields" style="display:none">
+      <div style="max-width:480px">
+        <label>GELF HTTP Endpoint</label>
+        <input id="s-graylog-endpoint" class="field" type="url" placeholder="http://graylog.example.com:12201/gelf" style="margin-bottom:.75rem"/>
+        <p style="font-size:.74rem;color:var(--text-dim);margin:-.5rem 0 .75rem">
+          Graylog arayüzünde <em>System → Inputs → GELF HTTP</em> altında görünen adres ve port.
+        </p>
+      </div>
+      <div id="s-graylog-test-result" style="font-size:.8rem;margin-top:.5rem"></div>
+      <div style="display:flex;gap:.6rem;margin-top:.75rem">
+        <button class="btn-secondary" onclick="testGraylogConnection()">Bağlantıyı Test Et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Splunk integration card -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem">
+      <div style="font-size:.95rem;font-weight:700;color:var(--text)">Splunk Entegrasyonu</div>
+      <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-weight:400;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--text-muted);margin-bottom:0">
+        <input type="checkbox" id="s-splunk-enabled" style="width:14px;height:14px;accent-color:var(--accent);cursor:pointer" onchange="toggleSplunkFields()"/>
+        Etkin
+      </label>
+    </div>
+    <p style="font-size:.8rem;color:var(--text-muted);margin:0 0 1rem">
+      Hatalı istekleri Splunk HTTP Event Collector (HEC) üzerinden Splunk'a iletir.
+      Splunk'ta <strong style="color:var(--text)">Settings → Data Inputs → HTTP Event Collector</strong> üzerinden bir token oluşturmanız gerekir.
+    </p>
+    <div id="splunk-fields" style="display:none">
+      <div style="max-width:480px">
+        <label>HEC Endpoint</label>
+        <input id="s-splunk-endpoint" class="field" type="url" placeholder="https://splunk.example.com:8088/services/collector/event" style="margin-bottom:.75rem"/>
+        <p style="font-size:.74rem;color:var(--text-dim);margin:-.5rem 0 1rem">
+          Splunk HEC dinleme adresi (genellikle 8088 portu).
+        </p>
+        <label>HEC Token</label>
+        <input id="s-splunk-token" class="field" type="password" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" style="margin-bottom:.75rem"/>
+        <p style="font-size:.74rem;color:var(--text-dim);margin:-.5rem 0 .75rem">
+          Splunk arayüzünde oluşturduğunuz HTTP Event Collector token'ı.
+        </p>
+      </div>
+      <div id="s-splunk-test-result" style="font-size:.8rem;margin-top:.5rem"></div>
+      <div style="display:flex;gap:.6rem;margin-top:.75rem">
+        <button class="btn-secondary" onclick="testSplunkConnection()">Bağlantıyı Test Et</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:.6rem">
+    <button class="btn-primary" onclick="saveSettings()">Kaydet</button>
+    <span id="s-save-msg" style="font-size:.82rem;color:var(--accent);display:none;align-self:center">Kaydedildi.</span>
+  </div>
+</div>
+
+</div>
+
+<div id="app-footer">
+<footer>
+  <div class="footer-inner">
+    <span class="footer-name"><a href="https://www.bilkent.edu.tr/rehber/p/p14269.htm" target="_blank" rel="noopener">Berat Kara</a></span>
+    <span class="footer-version">v1.0.0</span>
+  </div>
+</footer>
+</div>
+
+<script>
+var currentPage = 'new';
+var sse = null;
+var openDetailId = null;
+var doneHandled  = false;
+var backendOnline = false;
+
+function cdToggle(id) {
+  var wrap = document.getElementById(id);
+  var isOpen = wrap.classList.contains('open');
+  document.querySelectorAll('.cd-wrap.open').forEach(function(w){ w.classList.remove('open'); });
+  if (!isOpen) wrap.classList.add('open');
+}
+function cdSelect(id, val) {
+  var wrap = document.getElementById(id);
+  wrap.querySelector('.cd-val').textContent = val;
+  wrap.querySelector('input[type=hidden]').value = val;
+  wrap.querySelectorAll('.cd-opt').forEach(function(o){
+    o.classList.toggle('selected', o.textContent.trim() === val);
+  });
+  wrap.classList.remove('open');
+  if (id === 'cd-method') toggleBody();
+}
+function cdSelectAuth(val) {
+  var labels = {'':'No Auth','bearer':'Bearer Token','basic':'Basic Auth',
+    'apikey-header':'API Key \u2014 Header','apikey-query':'API Key \u2014 Query Param'};
+  var wrap = document.getElementById('cd-auth');
+  wrap.querySelector('.cd-val').textContent = labels[val] || 'No Auth';
+  document.getElementById('f-auth-type').value = val;
+  wrap.querySelectorAll('.cd-opt').forEach(function(o){
+    o.classList.toggle('selected', o.getAttribute('onclick') === "cdSelectAuth('"+val+"')");
+  });
+  wrap.classList.remove('open');
+  toggleAuth();
+  acUpdateAuthBadge();
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.cd-wrap')) {
+    document.querySelectorAll('.cd-wrap.open').forEach(function(w){ w.classList.remove('open'); });
+  }
+});
+
+function toggleBody() {
+  var m = document.getElementById('f-method').value;
+  var show = ['POST','PUT','PATCH'].includes(m);
+  document.getElementById('f-body-wrap').classList.toggle('hidden', !show);
+}
+
+function toggleBrowserMode() {
+  toggleAuthLoginFields();
+}
+
+function toggleAuthLoginFields() {
+  var isBrowser = document.getElementById('f-browser-mode').checked;
+  var authURL   = document.getElementById('f-auth-url').value.trim();
+  var hasAuth   = authURL !== '';
+  document.getElementById('auth-json-fields').style.display  = (!isBrowser && hasAuth) ? '' : 'none';
+  document.getElementById('auth-form-fields').style.display  = (isBrowser  && hasAuth) ? '' : 'none';
+}
+
+function toggleAuth() {
+  var type   = document.getElementById('f-auth-type').value;
+  var fields = document.getElementById('f-auth-fields');
+  fields.innerHTML = '';
+  if (!type) { fields.style.display = 'none'; return; }
+  fields.style.display = 'flex';
+  fields.style.gap = '.5rem';
+  fields.style.flexWrap = 'wrap';
+  fields.style.alignItems = 'flex-end';
+  fields.style.flex = '1';
+  var col = function(id, labelText, ph, tp, width) {
+    var w = width ? 'width:'+width+';flex-shrink:0' : 'flex:1;min-width:140px';
+    return '<div style="display:flex;flex-direction:column;gap:.3rem;'+w+'">'
+      +'<label style="visibility:hidden;margin-bottom:0">'+labelText+'</label>'
+      +'<input id="'+id+'" class="field" type="'+(tp||'text')+'" placeholder="'+ph+'"/>'
+      +'</div>';
+  };
+  if (type === 'bearer') {
+    fields.innerHTML = col('f-auth-value','Token','Token');
+  } else if (type === 'basic') {
+    fields.innerHTML = col('f-auth-user','User','Username') + col('f-auth-pass','Pass','Password','password');
+  } else if (type === 'apikey-header') {
+    fields.innerHTML = col('f-auth-param','Name','X-API-Key','text','160px') + col('f-auth-value','Value','Key Value');
+  } else if (type === 'apikey-query') {
+    fields.innerHTML = col('f-auth-param','Name','api_key','text','150px') + col('f-auth-value','Value','Key Value');
+  }
+}
+toggleAuth();
+
+var chCounter = 0;
+function chAdd(name, value) {
+  var id = ++chCounter;
+  var row = document.createElement('div');
+  row.className = 'ch-row';
+  row.id = 'ch-row-'+id;
+  row.innerHTML =
+    '<input class="field" type="text" placeholder="Header-Name" value="'+esc(name||'')+'"/>'
+    +'<input class="field" type="text" placeholder="value" value="'+esc(value||'')+'"/>'
+    +'<button class="ch-remove" onclick="chRemove('+id+')" title="Remove">'
+      +'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>'
+    +'</button>';
+  document.getElementById('ch-list').appendChild(row);
+}
+function chRemove(id) {
+  var row = document.getElementById('ch-row-'+id);
+  if (row) row.remove();
+}
+function chGetAll() {
+  var headers = [];
+  document.querySelectorAll('#ch-list .ch-row').forEach(function(row) {
+    var inputs = row.querySelectorAll('input');
+    var name = inputs[0].value.trim();
+    var val  = inputs[1].value.trim();
+    if (name) headers.push({ name: name, value: val });
+  });
+  return headers;
+}
+
+var ckCounter = 0;
+function ckAdd(name, value) {
+  var id = ++ckCounter;
+  var row = document.createElement('div');
+  row.className = 'ch-row';
+  row.id = 'ck-row-'+id;
+  row.innerHTML =
+    '<input class="field" type="text" placeholder="Name (e.g. PHPSESSID)" value="'+esc(name||'')+'"/>'
+    +'<input class="field" type="text" placeholder="Value" value="'+esc(value||'')+'"/>'
+    +'<button class="ch-remove" onclick="ckRemove('+id+')" title="Remove">'
+      +'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>'
+    +'</button>';
+  document.getElementById('ck-list').appendChild(row);
+}
+function ckRemove(id) {
+  var row = document.getElementById('ck-row-'+id);
+  if (row) row.remove();
+}
+function ckGetAll() {
+  var cookies = [];
+  document.querySelectorAll('#ck-list .ch-row').forEach(function(row) {
+    var inputs = row.querySelectorAll('input');
+    var name = inputs[0].value.trim();
+    var val  = inputs[1].value.trim();
+    if (name) cookies.push({ name: name, value: val });
+  });
+  return cookies;
+}
+function ckImportFile(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var text = e.target.result.trim();
+    // Try JSON first: [{name,value},...] or {name:value,...}
+    try {
+      var parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) {
+        parsed.forEach(function(c) { if (c.name) ckAdd(c.name, c.value||''); });
+      } else if (typeof parsed === 'object') {
+        Object.entries(parsed).forEach(function(kv) { if (kv[0]) ckAdd(kv[0], kv[1]||''); });
+      }
+      input.value = ''; return;
+    } catch(_) {}
+    // Plain text: each line is "name=value" or "name\tvalue"
+    text.split('\n').forEach(function(line) {
+      line = line.trim();
+      if (!line || line.startsWith('#') || line.startsWith('//')) return;
+      var sep = line.indexOf('=');
+      if (sep > 0) { ckAdd(line.slice(0,sep).trim(), line.slice(sep+1).trim()); return; }
+      sep = line.indexOf('\t');
+      if (sep > 0) { ckAdd(line.slice(0,sep).trim(), line.slice(sep+1).trim()); return; }
+      // Single token — treat as cookie name with empty value.
+      if (line) ckAdd(line, '');
+    });
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function setUsers(n)   { document.getElementById('f-users').value = n; }
+function setDuration(v){ document.getElementById('f-duration').value = v; }
+function cdSelectRate(ms, label) {
+  document.getElementById('f-req-interval').value = ms;
+  var wrap = document.getElementById('cd-req-rate');
+  wrap.querySelector('.cd-val').textContent = label;
+  wrap.querySelectorAll('.cd-opt').forEach(function(o){
+    o.classList.toggle('selected', o.getAttribute('onclick') === "cdSelectRate("+ms+",'"+label+"')");
+  });
+  wrap.classList.remove('open');
+}
+
+function showPage(page) {
+  currentPage = page;
+  document.getElementById('page-new').classList.toggle('hidden', page !== 'new');
+  document.getElementById('page-proxies').classList.toggle('hidden', page !== 'proxies');
+  document.getElementById('page-history').classList.toggle('hidden', page !== 'history');
+  document.getElementById('page-settings').classList.toggle('hidden', page !== 'settings');
+  document.getElementById('nav-new').classList.toggle('active', page === 'new');
+  document.getElementById('nav-proxies').classList.toggle('active', page === 'proxies');
+  document.getElementById('nav-history').classList.toggle('active', page === 'history');
+  document.getElementById('nav-settings').classList.toggle('active', page === 'settings');
+  if (page === 'history') loadHistory();
+  if (page === 'proxies') loadProxies();
+  if (page === 'settings') loadSettings();
+}
+
+function connectSSE() {
+  if (sse) return;
+  if (window.location.protocol === 'file:') return;
+  sse = new EventSource('/events');
+  sse.onmessage = function(e) {
+    backendOnline = true;
+    try { handleStatus(JSON.parse(e.data)); } catch(_){}
+  };
+  sse.onerror = function() {
+    sse.close(); sse = null;
+    setTimeout(connectSSE, 5000);
+  };
+}
+connectSSE();
+
+function handleStatus(d) {
+  var badge = document.getElementById('global-badge');
+  if (d.phase === 'spawning') {
+    badge.classList.remove('hidden');
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-stop').classList.remove('hidden');
+    document.getElementById('spawn-panel').classList.remove('hidden');
+    document.getElementById('progress-panel').classList.add('hidden');
+    document.getElementById('results-panel').classList.add('hidden');
+    var spawned = d.spawned || 0;
+    var total   = d.spawnTotal || 1;
+    var pct = Math.round(spawned / total * 100);
+    document.getElementById('spawn-bar').style.width = pct + '%';
+    document.getElementById('spawn-pct').textContent  = pct + '%';
+    document.getElementById('spawn-count').textContent = spawned.toLocaleString();
+    document.getElementById('spawn-total').textContent = total.toLocaleString();
+  } else if (d.phase === 'running') {
+    badge.classList.remove('hidden');
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-stop').classList.remove('hidden');
+    document.getElementById('spawn-panel').classList.add('hidden');
+    document.getElementById('progress-panel').classList.remove('hidden');
+    document.getElementById('results-panel').classList.add('hidden');
+    var pct = Math.round(d.pct || 0);
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + '%';
+    document.getElementById('prog-total').textContent    = (d.total    || 0).toLocaleString();
+    document.getElementById('prog-inflight').textContent = (d.inFlight || 0).toLocaleString();
+    document.getElementById('prog-errors').textContent   = (d.errors   || 0).toLocaleString();
+    document.getElementById('prog-timedout').textContent = (d.timedOut || 0).toLocaleString();
+    document.getElementById('prog-elapsed').textContent  = msToStr(d.elapsedMs);
+  } else if (d.phase === 'done') {
+    badge.classList.add('hidden');
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').classList.add('hidden');
+    document.getElementById('spawn-panel').classList.add('hidden');
+    document.getElementById('progress-panel').classList.add('hidden');
+    if (!doneHandled) { doneHandled = true; applyDone(d); if (currentPage === 'history') loadHistory(); }
+  } else {
+    badge.classList.add('hidden');
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').classList.add('hidden');
+    document.getElementById('spawn-panel').classList.add('hidden');
+  }
+}
+
+async function startTest() {
+  var url = document.getElementById('f-url').value.trim();
+  if (!url) { alert('URL is required'); return; }
+  doneHandled = false;
+  document.getElementById('results-panel').classList.add('hidden');
+
+  var authType = document.getElementById('f-auth-type').value;
+  var authValue = '', authParam = '';
+  if (authType === 'basic') {
+    var user = (document.getElementById('f-auth-user')||{value:''}).value;
+    var pass = (document.getElementById('f-auth-pass')||{value:''}).value;
+    authValue = btoa(user + ':' + pass);
+  } else if (authType) {
+    authValue = (document.getElementById('f-auth-value')||{value:''}).value;
+    authParam = (document.getElementById('f-auth-param')||{value:''}).value;
+  }
+
+  var customHeaders = chGetAll();
+  var cookies   = ckGetAll();
+  var proxyMode = document.getElementById('f-proxy-mode').value;
+  var proxyID   = document.getElementById('f-proxy-id').value;
+  var browserMode = document.getElementById('f-browser-mode').checked;
+  var params = new URLSearchParams({
+    url:                 url,
+    method:              document.getElementById('f-method').value,
+    users:               document.getElementById('f-users').value,
+    duration:            document.getElementById('f-duration').value,
+    authType:            authType,
+    authValue:           authValue,
+    authParam:           authParam,
+    customHeaders:       JSON.stringify(customHeaders),
+    cookies:             JSON.stringify(cookies),
+    contentType:         document.getElementById('f-content-type').value,
+    body:                document.getElementById('f-body').value,
+    proxyMode:           proxyMode,
+    proxyID:             proxyID,
+    requestInterval:     document.getElementById('f-req-interval').value,
+    requestTimeout:      document.getElementById('f-req-timeout').value,
+    browserMode:         browserMode ? '1' : '0',
+    authLoginURL:        document.getElementById('f-auth-url').value.trim(),
+    authLoginMode:       document.getElementById('f-auth-mode').value,
+    authLoginBody:       document.getElementById('f-auth-body').value,
+    formUsernameField:   document.getElementById('f-form-username-field').value.trim(),
+    formPasswordField:   document.getElementById('f-form-password-field').value.trim(),
+    formUsername:        document.getElementById('f-form-username').value,
+    formPassword:        document.getElementById('f-form-password').value,
+    rampUp:              document.getElementById('f-ramp-up').value.trim(),
+    rampDown:            document.getElementById('f-ramp-down').value.trim(),
+    rampMode:            document.getElementById('f-ramp-mode').value,
+    rampSteps:           document.getElementById('f-ramp-steps').value,
+    thresholds:          buildThresholdsString(),
+  });
+  var res  = await fetch('/start', { method:'POST', body: params });
+  var data = await res.json();
+  if (!res.ok) { alert(data.error || 'Failed to start'); }
+}
+async function stopTest() { await fetch('/stop', { method:'POST' }); }
+
+function acToggle(id) {
+  var el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+function acUpdateHeadersBadge() {
+  var count = document.querySelectorAll('#ch-list .ch-row').length
+            + document.querySelectorAll('#ck-list .ch-row').length;
+  var badge = document.getElementById('ac-headers-badge');
+  if (!badge) return;
+  if (count > 0) { badge.textContent = count; badge.style.display = ''; }
+  else { badge.style.display = 'none'; }
+}
+
+function acUpdateRampBadge() {
+  var hasRamp = document.getElementById('f-ramp-up').value.trim() !== '';
+  var hasThresholds = document.querySelectorAll('#threshold-rows > div').length > 0;
+  var badge = document.getElementById('ac-ramp-badge');
+  if (!badge) return;
+  badge.style.display = (hasRamp || hasThresholds) ? '' : 'none';
+}
+
+function acUpdateProxyBadge(val) {
+  var badge = document.getElementById('ac-proxy-badge');
+  if (!badge) return;
+  badge.style.display = (val && val !== 'none') ? '' : 'none';
+}
+
+function acUpdateAuthBadge() {
+  var type = document.getElementById('f-auth-type').value;
+  var loginURL = document.getElementById('f-auth-url').value.trim();
+  var badge = document.getElementById('ac-auth-badge');
+  if (!badge) return;
+  badge.style.display = (type || loginURL) ? '' : 'none';
+}
+
+function toggleRampSteps() {
+  var mode = document.getElementById('f-ramp-mode').value;
+  var wrap = document.getElementById('f-ramp-steps-wrap');
+  wrap.style.display = mode === 'basamakli' ? '' : 'none';
+}
+
+// ── Threshold builder ────────────────────────────────────────────────────────
+var _thresholdCount = 0;
+function addThresholdRow() {
+  var id = ++_thresholdCount;
+  var row = document.createElement('div');
+  row.id = 'tr-row-' + id;
+  row.style.cssText = 'display:flex;gap:.4rem;align-items:center';
+  row.innerHTML =
+    '<select id="tr-metric-'+id+'" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.35rem .5rem;font-size:.85rem;height:var(--fh);cursor:pointer">' +
+      '<option value="p50">P50 – medyan gecikme (ms)</option>' +
+      '<option value="p95" selected>P95 – %95 gecikme sınırı (ms)</option>' +
+      '<option value="p99">P99 – %99 gecikme sınırı (ms)</option>' +
+      '<option value="avg">Ortalama gecikme (ms)</option>' +
+      '<option value="max">Maksimum gecikme (ms)</option>' +
+      '<option value="errors">Hata oranı (%)</option>' +
+    '</select>' +
+    '<span style="color:var(--text-muted);font-size:.85rem">&lt;</span>' +
+    '<input id="tr-val-'+id+'" type="number" min="0" step="any" style="width:90px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.35rem .5rem;font-size:.85rem;height:var(--fh)" placeholder="200"/>' +
+    '<button type="button" onclick="removeThresholdRow('+id+')" style="background:transparent;border:none;color:var(--text-dim);cursor:pointer;padding:.2rem .4rem;font-size:1rem;line-height:1">&#x2715;</button>';
+  document.getElementById('threshold-rows').appendChild(row);
+}
+function removeThresholdRow(id) {
+  var el = document.getElementById('tr-row-' + id);
+  if (el) el.remove();
+}
+function buildThresholdsString() {
+  var parts = [];
+  document.querySelectorAll('#threshold-rows > div').forEach(function(row) {
+    var rowId = row.id.replace('tr-row-', '');
+    var metric = (document.getElementById('tr-metric-'+rowId)||{}).value;
+    var val    = (document.getElementById('tr-val-'+rowId)||{}).value.trim();
+    if (metric && val !== '') parts.push(metric + '<' + val);
+  });
+  return parts.join(',');
+}
+
+// ── Threshold results display ────────────────────────────────────────────────
+var METRIC_LABELS = {
+  p50: 'P50 (Medyan gecikme)',
+  p95: 'P95 (%95 gecikme sınırı)',
+  p99: 'P99 (%99 gecikme sınırı)',
+  avg: 'Ortalama gecikme',
+  max: 'Maksimum gecikme',
+  errors: 'Hata oranı',
+};
+
+function renderThresholds(trs) {
+  var wrap = document.getElementById('r-thresholds-wrap');
+  var table = document.getElementById('r-thresholds-table');
+  if (!trs || trs.length === 0) {
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  if (!table) return;
+  table.innerHTML = trs.map(function(tr) {
+    var pass = tr.pass;
+    var isErrors = tr.metric === 'errors';
+    var unitLabel = isErrors ? '%' : 'ms';
+    var metricLabel = METRIC_LABELS[tr.metric] || tr.metric;
+    return '<tr>' +
+      '<td style="padding:.35rem .6rem;font-weight:600;color:var(--text)">' + metricLabel + '</td>' +
+      '<td style="padding:.35rem .6rem;color:var(--text-muted)">&#60; ' + tr.value + ' ' + unitLabel + '</td>' +
+      '<td style="padding:.35rem .6rem;color:var(--text-muted)">' + fmtNum(tr.actual) + ' ' + unitLabel + '</td>' +
+      '<td style="padding:.35rem .6rem">' +
+        '<span style="padding:.15rem .5rem;border-radius:4px;font-size:.75rem;font-weight:700;letter-spacing:.04em;' +
+        (pass ? 'background:var(--green-bg);color:var(--green)' : 'background:var(--red-bg);color:var(--red)') + '">' +
+        (pass ? 'PASS' : 'FAIL') +
+        '</span>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function applyDone(d) {
+  document.getElementById('results-panel').classList.remove('hidden');
+  setText('r-total',      (d.total || 0).toLocaleString());
+  setText('r-errors',     (d.errors || 0).toLocaleString());
+  setText('r-timedout',   (d.timedOut || 0).toLocaleString());
+  setText('r-throughput', fmtNum(d.throughput) + ' req/s');
+  setText('r-duration',   msToStr(d.durationMs));
+  setText('r-avg',  fmtMs(d.avgMs)); setText('r-min',  fmtMs(d.minMs));
+  setText('r-max',  fmtMs(d.maxMs)); setText('r-p50',  fmtMs(d.p50Ms));
+  setText('r-p95',  fmtMs(d.p95Ms)); setText('r-p99',  fmtMs(d.p99Ms));
+  renderLatencyChart('chart-latency', d.avgMs, d.p50Ms, d.p95Ms, d.p99Ms);
+  renderStatusChart('chart-status', d.statusCounts || {});
+  renderErrorTable('r-errors-table', 'r-errors-table-wrap', d.errorCounts || {});
+  renderThresholds(d.thresholds || []);
+}
+
+var CHART = {
+  text:   '#9a9ca4',
+  text2:  '#e8eaed',
+  grid:   '#38393f',
+  accent: '#167135',
+  colors: ['#167135','#4ade80','#f59e0b','#f06b6b','#60a5fa','#a78bfa','#fb923c','#34d399'],
+};
+
+function renderLatencyChart(elId, avgMs, p50Ms, p95Ms, p99Ms) {
+  var el = document.getElementById(elId);
+  if (!el) return;
+  var inst = echarts.getInstanceByDom(el);
+  if (inst) inst.dispose();
+  var chart = echarts.init(el, null, { backgroundColor:'transparent' });
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger:'axis', backgroundColor:'#2a2b30', borderColor:'#38393f', textStyle:{ color:'#e8eaed' } },
+    xAxis: { type:'category', data:['Avg','P50','P95','P99'],
+      axisLine:{ lineStyle:{ color:'#38393f' } }, axisTick:{ show:false },
+      axisLabel:{ color:CHART.text, fontSize:11 } },
+    yAxis: { type:'value', name:'ms', nameTextStyle:{ color:CHART.text },
+      splitLine:{ lineStyle:{ color:'#38393f', type:'dashed' } },
+      axisLabel:{ color:CHART.text, fontSize:11 }, axisLine:{ show:false } },
+    series: [{ type:'bar', barMaxWidth:52,
+      data:[avgMs,p50Ms,p95Ms,p99Ms].map(function(v){ return +((v||0).toFixed(2)); }),
+      itemStyle:{ color:CHART.accent, borderRadius:[4,4,0,0] },
+      label:{ show:true, position:'top', formatter:function(p){ return p.data+'ms'; }, color:CHART.text2, fontSize:11 } }],
+    grid:{ top:36, bottom:28, left:52, right:16 }
+  });
+}
+
+function renderStatusChart(elId, statusCounts) {
+  var el = document.getElementById(elId);
+  if (!el) return;
+  var inst = echarts.getInstanceByDom(el);
+  if (inst) inst.dispose();
+  var data = Object.entries(statusCounts).map(function(kv){ return { name:'HTTP '+kv[0], value:+kv[1] }; });
+  if (!data.length) {
+    el.innerHTML = '<div style="color:var(--text-muted);font-size:.85rem;text-align:center;padding-top:80px">No data</div>';
+    return;
+  }
+  var chart = echarts.init(el, null, { backgroundColor:'transparent' });
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip:{ trigger:'item', formatter:'{b}: {c} ({d}%)', backgroundColor:'#2a2b30', borderColor:'#38393f', textStyle:{ color:'#e8eaed' } },
+    color: CHART.colors,
+    series:[{ type:'pie', radius:['38%','68%'], center:['50%','57%'], data:data,
+      label:{ fontSize:11, color:CHART.text },
+      emphasis:{ itemStyle:{ shadowBlur:10, shadowColor:'rgba(0,0,0,.5)' } } }],
+    legend:{ top:0, left:'center', textStyle:{ fontSize:11, color:CHART.text }, itemGap:10 }
+  });
+}
+
+function renderErrorTable(tbodyId, wrapId, errorCounts) {
+  var tbody = document.getElementById(tbodyId);
+  var wrap  = document.getElementById(wrapId);
+  var entries = Object.entries(errorCounts);
+  if (!entries.length) { wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  tbody.innerHTML = entries.map(function(kv){
+    return '<tr><td style="font-family:monospace;font-size:.78rem;color:var(--text-muted)">'+esc(kv[0])+'</td>'+
+           '<td style="font-family:monospace;font-variant-numeric:tabular-nums">'+kv[1]+'</td></tr>';
+  }).join('');
+}
+
+async function loadHistory() {
+  var tbody = document.getElementById('history-body');
+  tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:2rem">Loading&#8230;</td></tr>';
+  openDetailId = null;
+  try {
+    var res = await fetch('/history');
+    if (!res.ok) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--red);padding:2rem">History unavailable ('+res.status+')</td></tr>';
+      return;
+    }
+    var runs = await res.json();
+    if (!runs || !runs.length) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:2rem">No history yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = runs.map(renderHistoryRow).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--red);padding:2rem">Error: '+esc(e.message)+'</td></tr>';
+  }
+}
+
+function renderHistoryRow(r) {
+  var errRate = r.total > 0 ? (r.errors / r.total * 100).toFixed(1) : '0.0';
+  var errBadge = r.errors === 0
+    ? '<span class="badge badge-green">0</span>'
+    : '<span class="badge badge-red">'+r.errors+' ('+errRate+'%)</span>';
+  var dateStr  = r.run_at ? new Date(r.run_at).toLocaleString() : '&#8212;';
+  var urlShort = r.url.length > 40 ? r.url.slice(0,40)+'&#8230;' : esc(r.url);
+  return '<tr class="data-row" id="hist-row-'+r.id+'">'
+    +'<td style="color:var(--text-dim);font-family:monospace;font-size:.74rem">#'+r.id+'</td>'
+    +'<td style="font-size:.77rem;color:var(--text-muted);white-space:nowrap">'+dateStr+'</td>'
+    +'<td title="'+esc(r.url)+'" style="font-family:monospace;font-size:.77rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted)">'+urlShort+'</td>'
+    +'<td><span class="badge badge-blue">'+esc(r.method)+'</span></td>'
+    +'<td style="font-variant-numeric:tabular-nums">'+r.users+'</td>'
+    +'<td style="font-variant-numeric:tabular-nums">'+r.duration_s+'s</td>'
+    +'<td style="font-variant-numeric:tabular-nums">'+r.total.toLocaleString()+'</td>'
+    +'<td>'+errBadge+'</td>'
+    +'<td style="font-variant-numeric:tabular-nums">'+fmtMs(r.p95_ms)+'</td>'
+    +'<td style="font-variant-numeric:tabular-nums">'+fmtNum(r.throughput)+'</td>'
+    +'<td style="white-space:nowrap">'
+      +'<button class="btn-secondary" style="margin-right:.3rem" onclick="toggleDetail('+r.id+')">Details</button>'
+      +'<button class="btn-secondary" style="margin-right:.3rem" onclick="reRun('+r.id+')">Re-run</button>'
+      +'<button class="btn-danger" onclick="deleteRun('+r.id+')">Delete</button>'
+    +'</td>'
+    +'</tr>'
+    +'<tr id="hist-detail-'+r.id+'" class="detail-row hidden">'
+      +'<td colspan="11"><div id="hist-detail-content-'+r.id+'"></div></td>'
+    +'</tr>';
+}
+
+async function toggleDetail(id) {
+  var row = document.getElementById('hist-detail-'+id);
+  if (!row) return;
+  if (!row.classList.contains('hidden')) { row.classList.add('hidden'); openDetailId = null; return; }
+  if (openDetailId !== null) { var prev = document.getElementById('hist-detail-'+openDetailId); if (prev) prev.classList.add('hidden'); }
+  openDetailId = id;
+  row.classList.remove('hidden');
+  var content = document.getElementById('hist-detail-content-'+id);
+  content.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:1.5rem">Loading&#8230;</div>';
+  var res = await fetch('/history/'+id);
+  if (!res.ok) { content.innerHTML = '<div style="color:var(--red)">Failed to load</div>'; return; }
+  renderHistoryDetail(content, await res.json());
+}
+
+function renderHistoryDetail(el, r) {
+  var rid = r.id;
+  el.innerHTML =
+    // Tab bar
+    '<div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1rem">'
+      +'<button id="htab-results-'+rid+'" onclick="hShowTab('+rid+',\'results\')" style="padding:.45rem 1rem;font-size:.8rem;font-weight:600;border:none;background:transparent;color:var(--accent);border-bottom:2px solid var(--accent);cursor:pointer;margin-bottom:-1px">Results</button>'
+      +'<button id="htab-logs-'+rid+'" onclick="hShowTab('+rid+',\'logs\')" style="padding:.45rem 1rem;font-size:.8rem;font-weight:600;border:none;background:transparent;color:var(--text-muted);border-bottom:2px solid transparent;cursor:pointer;margin-bottom:-1px">Error Logs</button>'
+    +'</div>'
+    // Results tab
+    +'<div id="htab-panel-results-'+rid+'">'
+      +'<div class="grid grid-cols-2 md:grid-cols-4 gap-3" style="margin-bottom:1rem">'
+        +'<div><div class="metric-label">Total</div><div class="metric-value" style="font-size:1.1rem">'+r.total.toLocaleString()+'</div></div>'
+        +'<div><div class="metric-label">Errors</div><div class="metric-value" style="font-size:1.1rem;color:var(--red)">'+r.errors+'</div></div>'
+        +'<div><div class="metric-label">Throughput</div><div class="metric-value" style="font-size:1.1rem">'+fmtNum(r.throughput)+' req/s</div></div>'
+        +'<div><div class="metric-label">Duration</div><div class="metric-value" style="font-size:1.1rem">'+msToStr(r.duration_ms)+'</div></div>'
+      +'</div>'
+      +'<div class="grid grid-cols-3 md:grid-cols-6 gap-3" style="margin-bottom:1rem">'
+        +'<div><div class="metric-label">Avg</div><div style="font-size:.95rem;font-weight:700;color:var(--accent)">'+fmtMs(r.avg_ms)+'</div></div>'
+        +'<div><div class="metric-label">Min</div><div style="font-size:.95rem;font-weight:700">'+fmtMs(r.min_ms)+'</div></div>'
+        +'<div><div class="metric-label">Max</div><div style="font-size:.95rem;font-weight:700">'+fmtMs(r.max_ms)+'</div></div>'
+        +'<div><div class="metric-label">P50</div><div style="font-size:.95rem;font-weight:700">'+fmtMs(r.p50_ms)+'</div></div>'
+        +'<div><div class="metric-label">P95</div><div style="font-size:.95rem;font-weight:700">'+fmtMs(r.p95_ms)+'</div></div>'
+        +'<div><div class="metric-label">P99</div><div style="font-size:.95rem;font-weight:700">'+fmtMs(r.p99_ms)+'</div></div>'
+      +'</div>'
+      +'<div class="grid grid-cols-1 md:grid-cols-2 gap-4">'
+        +'<div><div class="metric-label" style="margin-bottom:.5rem">Latency (ms)</div><div id="hc-lat-'+rid+'" style="height:200px"></div></div>'
+        +'<div><div class="metric-label" style="margin-bottom:.5rem">Status Codes</div><div id="hc-sc-'+rid+'" style="height:200px"></div></div>'
+      +'</div>'
+    +'</div>'
+    // Logs tab (hidden initially)
+    +'<div id="htab-panel-logs-'+rid+'" style="display:none">'
+      +'<div id="hlog-content-'+rid+'"><div style="color:var(--text-muted);text-align:center;padding:1.5rem;font-size:.85rem">Loading logs&#8230;</div></div>'
+    +'</div>';
+
+  setTimeout(function() {
+    renderLatencyChart('hc-lat-'+rid, r.avg_ms, r.p50_ms, r.p95_ms, r.p99_ms);
+    renderStatusChart('hc-sc-'+rid, r.status_counts || {});
+    loadRunLogs(rid);
+  }, 0);
+}
+
+function hShowTab(rid, tab) {
+  ['results','logs'].forEach(function(t) {
+    var isActive = t === tab;
+    var btn = document.getElementById('htab-'+t+'-'+rid);
+    var panel = document.getElementById('htab-panel-'+t+'-'+rid);
+    if (btn) {
+      btn.style.color = isActive ? 'var(--accent)' : 'var(--text-muted)';
+      btn.style.borderBottomColor = isActive ? 'var(--accent)' : 'transparent';
+    }
+    if (panel) panel.style.display = isActive ? '' : 'none';
+  });
+}
+
+async function loadRunLogs(rid) {
+  var el = document.getElementById('hlog-content-'+rid);
+  if (!el) return;
+  try {
+    var res = await fetch('/logs/'+rid);
+    if (!res.ok) {
+      el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:1rem;font-size:.85rem">No logs available</div>';
+      return;
+    }
+    var logs = await res.json();
+    renderRunLogs(el, rid, logs || []);
+  } catch(e) {
+    el.innerHTML = '<div style="color:var(--red);font-size:.82rem">Error: '+esc(e.message)+'</div>';
+  }
+}
+
+function renderRunLogs(el, rid, logs) {
+  if (!logs.length) {
+    el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:1.5rem;font-size:.85rem">No error logs for this run.</div>';
+    return;
+  }
+
+  // Group by error/status and count occurrences, collect entries per group
+  var groups = {}; // key → {label, count, entries[]}
+  logs.forEach(function(l) {
+    var key = l.error ? l.error : ('HTTP '+l.status_code);
+    if (!groups[key]) groups[key] = {label: key, count: 0, entries: []};
+    groups[key].count++;
+    groups[key].entries.push(l);
+  });
+
+  // Sort groups by count descending
+  var sorted = Object.values(groups).sort(function(a,b){ return b.count - a.count; });
+
+  var html = '<div style="font-size:.75rem;color:var(--text-dim);margin-bottom:.6rem">'+logs.length+' error log(s) — grouped by error type, most frequent first. Click a group to expand individual entries.</div>';
+
+  sorted.forEach(function(g, gi) {
+    var gid = 'lg-'+rid+'-'+gi;
+    var pct = logs.length > 0 ? (g.count/logs.length*100).toFixed(1) : '0';
+    html += '<div style="margin-bottom:.4rem;border:1px solid var(--border);border-radius:8px;overflow:hidden">'
+      // Group header — clickable
+      +'<div onclick="toggleLogGroup(\''+gid+'\')" style="display:flex;align-items:center;gap:.7rem;padding:.6rem .9rem;cursor:pointer;background:var(--surface2);user-select:none" id="'+gid+'-hdr">'
+        +'<svg id="'+gid+'-arrow" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;transition:transform .15s"><polyline points="3 4.5 6 7.5 9 4.5"/></svg>'
+        +'<span style="font-family:monospace;font-size:.8rem;color:var(--red);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(g.label)+'">'+esc(g.label)+'</span>'
+        +'<span style="font-size:.75rem;color:var(--text-muted);white-space:nowrap;flex-shrink:0">'+g.count+' × ('+pct+'%)</span>'
+      +'</div>'
+      // Group body — collapsed by default
+      +'<div id="'+gid+'-body" style="display:none">';
+
+    g.entries.forEach(function(l, li) {
+      var eid = gid+'-e'+li;
+      var statusBadge = l.error
+        ? '<span style="color:var(--red);font-weight:600">ERR</span>'
+        : '<span style="color:'+(l.status_code>=500?'var(--red)':'var(--yellow)')+'">'+l.status_code+'</span>';
+      var timeStr = l.time_start ? new Date(l.time_start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3}) : '';
+      html += '<div style="border-top:1px solid var(--border2)">'
+        // Entry header row — clickable
+        +'<div onclick="toggleLogEntry(\''+eid+'\')" style="display:flex;align-items:center;gap:.6rem;padding:.45rem .9rem;cursor:pointer;font-size:.78rem" id="'+eid+'-hdr">'
+          +'<svg id="'+eid+'-arrow" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;opacity:.5;transition:transform .15s"><polyline points="3 4.5 6 7.5 9 4.5"/></svg>'
+          +'<span style="color:var(--text-dim);font-family:monospace;white-space:nowrap">'+timeStr+'</span>'
+          +'<span style="font-weight:600;flex-shrink:0">'+l.method+'</span>'
+          +statusBadge
+          +'<span style="font-family:monospace;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="'+esc(l.url)+'">'+esc(l.url)+'</span>'
+          +'<span style="color:var(--text-dim);font-family:monospace;white-space:nowrap;flex-shrink:0">'+fmtMs(l.elapsed_ms)+'</span>'
+        +'</div>'
+        // Entry detail — collapsed by default
+        +'<div id="'+eid+'-body" style="display:none;padding:.6rem .9rem .8rem 2rem;background:#141518;font-size:.77rem">'
+          +renderLogEntryDetail(l)
+        +'</div>'
+      +'</div>';
+    });
+
+    html += '</div></div>';
+  });
+
+  el.innerHTML = html;
+}
+
+function renderLogEntryDetail(l) {
+  var s = '';
+  s += '<div style="display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;margin-bottom:.7rem">';
+  s += kv('Start', l.time_start ? new Date(l.time_start).toLocaleString([], {dateStyle:'short',timeStyle:'medium'}) : '—');
+  s += kv('End',   l.time_end   ? new Date(l.time_end).toLocaleString([], {dateStyle:'short',timeStyle:'medium'})   : '—');
+  s += kv('Elapsed', fmtMs(l.elapsed_ms));
+  s += kv('Method',  l.method);
+  s += kv('URL', '<span style="font-family:monospace;word-break:break-all">'+esc(l.url)+'</span>');
+  if (l.status_code) s += kv('Status', l.status_code);
+  if (l.error)       s += kv('Error',  '<span style="color:var(--red);font-family:monospace">'+esc(l.error)+'</span>');
+  s += '</div>';
+
+  if (l.req_headers && l.req_headers !== '{}') {
+    s += logSection('Request Headers', fmtJSON(l.req_headers));
+  }
+  if (l.req_body) {
+    s += logSection('Request Body', esc(l.req_body));
+  }
+  if (l.resp_headers && l.resp_headers !== '{}') {
+    s += logSection('Response Headers', fmtJSON(l.resp_headers));
+  }
+  if (l.resp_body) {
+    s += logSection('Response Body', esc(l.resp_body));
+  }
+  return s;
+}
+
+function kv(label, val) {
+  return '<span style="color:var(--text-dim);white-space:nowrap;font-weight:600">'+label+'</span><span style="color:var(--text)">'+val+'</span>';
+}
+function logSection(title, content) {
+  return '<div style="margin-top:.5rem">'
+    +'<div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom:.25rem">'+title+'</div>'
+    +'<pre style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.5rem .7rem;font-size:.73rem;overflow-x:auto;white-space:pre-wrap;word-break:break-all;color:var(--text-muted);margin:0">'+content+'</pre>'
+  +'</div>';
+}
+function fmtJSON(str) {
+  try { return esc(JSON.stringify(JSON.parse(str), null, 2)); } catch(_) { return esc(str); }
+}
+function toggleLogGroup(gid) {
+  var body  = document.getElementById(gid+'-body');
+  var arrow = document.getElementById(gid+'-arrow');
+  var open  = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  if (arrow) arrow.style.transform = open ? '' : 'rotate(-90deg)';
+}
+function toggleLogEntry(eid) {
+  var body  = document.getElementById(eid+'-body');
+  var arrow = document.getElementById(eid+'-arrow');
+  var open  = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  if (arrow) arrow.style.transform = open ? '' : 'rotate(-90deg)';
+}
+
+async function reRun(id) {
+  var res = await fetch('/history/'+id);
+  if (!res.ok) { alert('Failed to load run'); return; }
+  var r = await res.json();
+  document.getElementById('f-url').value     = r.url || '';
+  document.getElementById('f-users').value   = r.users || 10;
+  document.getElementById('f-duration').value = (r.duration_s || 30) + 's';
+  document.getElementById('f-body').value    = r.body || '';
+  cdSelect('cd-method', r.method || 'GET');
+  cdSelect('cd-ct', r.content_type || 'application/json');
+  if (r.token) { cdSelectAuth('bearer'); var av = document.getElementById('f-auth-value'); if (av) av.value = r.token; }
+  else { cdSelectAuth(''); }
+  toggleBody();
+  showPage('new');
+}
+
+async function deleteRun(id) {
+  if (!confirm('Delete this test run?')) return;
+  var res = await fetch('/history/'+id, { method:'DELETE' });
+  if (!res.ok) { alert('Delete failed'); return; }
+  loadHistory();
+}
+
+function cdSelectProxyMode(val) {
+  var labels = {'none':'No Proxy','all':'Use All Working','single':'Use Single Proxy'};
+  var wrap = document.getElementById('cd-proxy-mode');
+  wrap.querySelector('.cd-val').textContent = labels[val] || 'No Proxy';
+  wrap.querySelector('.cd-val').style.color = '';
+  document.getElementById('f-proxy-mode').value = val;
+  wrap.querySelectorAll('.cd-opt').forEach(function(o){
+    o.classList.toggle('selected', o.getAttribute('onclick') === "cdSelectProxyMode('"+val+"')");
+  });
+  wrap.classList.remove('open');
+  document.getElementById('f-proxy-single-wrap').style.display = val === 'single' ? '' : 'none';
+  acUpdateProxyBadge(val);
+  if (val === 'single') loadProxySingleList();
+}
+
+function loadProxySingleList() {
+  fetch('/proxies/working').then(function(r){ return r.json(); }).then(function(proxies) {
+    var menu = document.getElementById('cd-proxy-single-menu');
+    if (!proxies || !proxies.length) {
+      menu.innerHTML = '<div class="cd-opt" style="color:var(--text-dim)">No working proxies. Test some first.</div>';
+      return;
+    }
+    menu.innerHTML = proxies.map(function(p) {
+      var label = p.type.toUpperCase()+' '+p.host+':'+p.port+(p.latency_ms ? ' ('+p.latency_ms.toFixed(0)+'ms)' : '');
+      return '<div class="cd-opt" onclick="cdSelectSingleProxy('+p.id+','+JSON.stringify(label)+')">'+esc(label)+'</div>';
+    }).join('');
+  }).catch(function(){});
+}
+
+function cdSelectSingleProxy(id, label) {
+  var wrap = document.getElementById('cd-proxy-single');
+  wrap.querySelector('.cd-val').textContent = label;
+  wrap.querySelector('.cd-val').style.color = '';
+  document.getElementById('f-proxy-id').value = id;
+  wrap.querySelectorAll('.cd-opt').forEach(function(o){ o.classList.remove('selected'); });
+  wrap.classList.remove('open');
+}
+
+var proxyTestingIds = {};
+
+async function loadProxies() {
+  var status = document.getElementById('proxy-table-status');
+  var table  = document.getElementById('proxy-table');
+  var empty  = document.getElementById('proxy-empty');
+  status.style.display = ''; status.textContent = 'Loading\u2026';
+  table.style.display  = 'none';
+  empty.style.display  = 'none';
+  try {
+    var res = await fetch('/proxies');
+    if (!res.ok) { status.textContent = 'Error loading proxies ('+res.status+')'; return; }
+    var proxies = await res.json();
+    status.style.display = 'none';
+    if (!proxies || !proxies.length) { empty.style.display = ''; return; }
+    table.style.display = '';
+    document.getElementById('proxy-tbody').innerHTML = proxies.map(renderProxyRow).join('');
+  } catch(e) {
+    status.textContent = 'Error: '+esc(e.message);
+  }
+}
+
+function renderProxyRow(p) {
+  var statusBadge = proxyStatusBadge(p.status);
+  var latency = p.latency_ms > 0 ? p.latency_ms.toFixed(0)+' ms' : '\u2014';
+  var lastTest = p.last_tested_at ? new Date(p.last_tested_at).toLocaleString() : '\u2014';
+  var auth = p.username ? '<span class="badge badge-gray">auth</span>' : '\u2014';
+  var testBtn = proxyTestingIds[p.id]
+    ? '<button class="btn-secondary" disabled>Testing\u2026</button>'
+    : '<button class="btn-secondary" onclick="testProxy('+p.id+')">Test</button>';
+  return '<tr id="proxy-row-'+p.id+'">'
+    +'<td style="color:var(--text-dim);font-family:monospace;font-size:.74rem">#'+p.id+'</td>'
+    +'<td><span class="badge badge-blue">'+esc(p.type.toUpperCase())+'</span></td>'
+    +'<td style="font-family:monospace;font-size:.82rem">'+esc(p.host)+'</td>'
+    +'<td style="font-family:monospace;font-size:.82rem">'+p.port+'</td>'
+    +'<td>'+auth+'</td>'
+    +'<td>'+statusBadge+(p.error ? ' <span title="'+esc(p.error)+'" style="cursor:help;color:var(--text-dim);font-size:.7rem">?</span>' : '')+'</td>'
+    +'<td style="font-variant-numeric:tabular-nums">'+latency+'</td>'
+    +'<td style="font-size:.77rem;color:var(--text-muted);white-space:nowrap">'+lastTest+'</td>'
+    +'<td style="white-space:nowrap"><div style="display:flex;gap:.3rem">'
+      +testBtn
+      +'<button class="btn-danger" onclick="deleteProxy('+p.id+')">Delete</button>'
+    +'</div></td>'
+    +'</tr>';
+}
+
+function proxyStatusBadge(status) {
+  if (status === 'ok')   return '<span class="badge badge-green">OK</span>';
+  if (status === 'fail') return '<span class="badge badge-red">Fail</span>';
+  return '<span class="badge badge-gray">Untested</span>';
+}
+
+async function addProxy() {
+  var host = document.getElementById('np-host').value.trim();
+  var port = document.getElementById('np-port').value.trim();
+  if (!host) { alert('Host is required'); return; }
+  if (!port)  { alert('Port is required'); return; }
+  var p = {
+    type:     document.getElementById('np-type').value,
+    host:     host,
+    port:     parseInt(port, 10),
+    username: document.getElementById('np-user').value.trim(),
+    password: document.getElementById('np-pass').value,
+    status:   'untested',
+  };
+  var res = await fetch('/proxies', {
+    method:  'POST',
+    headers: {'Content-Type':'application/json'},
+    body:    JSON.stringify(p),
+  });
+  if (!res.ok) { var d = await res.json(); alert(d.error || 'Failed'); return; }
+  document.getElementById('np-host').value = '';
+  document.getElementById('np-port').value = '';
+  document.getElementById('np-user').value = '';
+  document.getElementById('np-pass').value = '';
+  loadProxies();
+}
+
+async function testProxy(id) {
+  proxyTestingIds[id] = true;
+  var row = document.getElementById('proxy-row-'+id);
+  if (row) {
+    var btn = row.querySelector('.btn-secondary');
+    if (btn) { btn.disabled = true; btn.textContent = 'Testing\u2026'; }
+  }
+  try {
+    var res = await fetch('/proxies/'+id+'/test', { method: 'POST' });
+    var p = await res.json();
+    delete proxyTestingIds[id];
+    if (row) {
+      var cells = row.querySelectorAll('td');
+      if (cells[5]) cells[5].innerHTML = proxyStatusBadge(p.status)+(p.error ? ' <span title="'+esc(p.error)+'" style="cursor:help;color:var(--text-dim);font-size:.7rem">?</span>' : '');
+      if (cells[6]) cells[6].textContent = p.latency_ms > 0 ? p.latency_ms.toFixed(0)+' ms' : '\u2014';
+      if (cells[7]) cells[7].textContent = p.last_tested_at ? new Date(p.last_tested_at).toLocaleString() : '\u2014';
+      var actDiv = row.querySelector('td:last-child div');
+      if (actDiv) actDiv.innerHTML = '<button class="btn-secondary" onclick="testProxy('+id+')" style="margin-right:.3rem">Test</button>'
+        +'<button class="btn-danger" onclick="deleteProxy('+id+')">Delete</button>';
+    }
+  } catch(e) {
+    delete proxyTestingIds[id];
+    loadProxies();
+  }
+}
+
+async function testAllProxies() {
+  var btn = document.getElementById('btn-test-all');
+  btn.disabled = true; btn.textContent = 'Testing\u2026';
+  try {
+    var res = await fetch('/proxies/test-all', { method: 'POST' });
+    var proxies = await res.json();
+    if (proxies && proxies.length) {
+      document.getElementById('proxy-tbody').innerHTML = proxies.map(renderProxyRow).join('');
+      document.getElementById('proxy-table').style.display = '';
+      document.getElementById('proxy-empty').style.display = 'none';
+      document.getElementById('proxy-table-status').style.display = 'none';
+    }
+  } catch(e) { alert('Test all failed: '+e.message); }
+  btn.disabled = false; btn.textContent = 'Test All';
+}
+
+async function deleteProxy(id) {
+  if (!confirm('Delete this proxy?')) return;
+  var res = await fetch('/proxies/'+id, { method: 'DELETE' });
+  if (!res.ok) { alert('Delete failed'); return; }
+  loadProxies();
+}
+
+async function importProxiesCSV(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var text = await file.text();
+  var res  = await fetch('/proxies/import', {
+    method:  'POST',
+    headers: {'Content-Type':'text/plain'},
+    body:    text,
+  });
+  var data = await res.json();
+  var msg  = 'Imported: ' + data.imported + ' proxies.';
+  if (data.errors && data.errors.length) msg += '\nErrors:\n' + data.errors.join('\n');
+  alert(msg);
+  input.value = '';
+  loadProxies();
+}
+
+function exportProxiesCSV() {
+  var a = document.createElement('a');
+  a.href = '/proxies/export';
+  a.download = 'proxies.csv';
+  a.click();
+}
+
+function setText(id, val) { var el = document.getElementById(id); if (el) el.textContent = val; }
+function fmtMs(v)  { if (v==null) return '\u2014'; var n=+v; return isNaN(n)?'\u2014':n.toFixed(1)+' ms'; }
+function fmtNum(v) { if (v==null) return '\u2014'; var n=+v; return isNaN(n)?'\u2014':n.toFixed(1); }
+function msToStr(ms) { var s=Math.round((ms||0)/1000); if(s<60) return s+'s'; return Math.floor(s/60)+'m '+(s%60)+'s'; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Settings page ─────────────────────────────────────────────────────────────
+async function loadSettings() {
+  if (window.location.protocol === 'file:') return;
+  try {
+    var res = await fetch('/settings');
+    if (!res.ok) return;
+    var m = await res.json();
+    // SQLite: default on (enabled unless explicitly "0")
+    document.getElementById('s-sqlite-enabled').checked  = m['sqlite_enabled'] !== '0';
+    document.getElementById('s-graylog-enabled').checked = m['graylog_enabled'] === '1';
+    document.getElementById('s-graylog-endpoint').value  = m['graylog_endpoint'] || '';
+    document.getElementById('s-splunk-enabled').checked  = m['splunk_enabled'] === '1';
+    document.getElementById('s-splunk-endpoint').value   = m['splunk_endpoint'] || '';
+    document.getElementById('s-splunk-token').value      = m['splunk_token'] || '';
+    toggleGraylogFields();
+    toggleSplunkFields();
+  } catch(e) {}
+}
+
+function toggleGraylogFields() {
+  var enabled = document.getElementById('s-graylog-enabled').checked;
+  document.getElementById('graylog-fields').style.display = enabled ? '' : 'none';
+}
+
+function toggleSplunkFields() {
+  var enabled = document.getElementById('s-splunk-enabled').checked;
+  document.getElementById('splunk-fields').style.display = enabled ? '' : 'none';
+}
+
+async function saveSettings() {
+  var params = new URLSearchParams({
+    sqlite_enabled:   document.getElementById('s-sqlite-enabled').checked  ? '1' : '0',
+    graylog_enabled:  document.getElementById('s-graylog-enabled').checked ? '1' : '0',
+    graylog_endpoint: document.getElementById('s-graylog-endpoint').value.trim(),
+    splunk_enabled:   document.getElementById('s-splunk-enabled').checked  ? '1' : '0',
+    splunk_endpoint:  document.getElementById('s-splunk-endpoint').value.trim(),
+    splunk_token:     document.getElementById('s-splunk-token').value.trim(),
+  });
+  try {
+    var res = await fetch('/settings', { method: 'POST', body: params });
+    var data = await res.json();
+    if (!res.ok) { alert(data.error || 'Kayıt başarısız'); return; }
+    var msg = document.getElementById('s-save-msg');
+    msg.style.display = 'inline';
+    setTimeout(function(){ msg.style.display = 'none'; }, 2500);
+  } catch(e) { alert('Kayıt hatası: ' + e.message); }
+}
+
+async function testGraylogConnection() {
+  var endpoint = document.getElementById('s-graylog-endpoint').value.trim();
+  var result = document.getElementById('s-graylog-test-result');
+  if (!endpoint) { result.innerHTML = '<span style="color:var(--yellow)">Endpoint boş.</span>'; return; }
+  result.innerHTML = '<span style="color:var(--text-muted)">Test ediliyor&#8230;</span>';
+  var payload = JSON.stringify({
+    version: '1.1',
+    host: 'kara-load-tester-ui',
+    short_message: '[kara-load-tester] Bağlantı testi',
+    level: 6,
+    timestamp: Date.now() / 1000,
+    _source: 'settings-test',
+  });
+  try {
+    var res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+    });
+    if (res.ok || res.status === 202) {
+      result.innerHTML = '<span style="color:var(--green)">&#10003; Bağlantı başarılı (HTTP ' + res.status + ')</span>';
+    } else {
+      result.innerHTML = '<span style="color:var(--red)">&#10007; Sunucu yanıtı: HTTP ' + res.status + '</span>';
+    }
+  } catch(e) {
+    result.innerHTML = '<span style="color:var(--red)">&#10007; Bağlanamadı: ' + esc(e.message) + '</span>';
+  }
+}
+
+async function testSplunkConnection() {
+  var endpoint = document.getElementById('s-splunk-endpoint').value.trim();
+  var token    = document.getElementById('s-splunk-token').value.trim();
+  var result   = document.getElementById('s-splunk-test-result');
+  if (!endpoint) { result.innerHTML = '<span style="color:var(--yellow)">Endpoint boş.</span>'; return; }
+  if (!token)    { result.innerHTML = '<span style="color:var(--yellow)">Token boş.</span>'; return; }
+  result.innerHTML = '<span style="color:var(--text-muted)">Test ediliyor&#8230;</span>';
+  // Note: browser CORS policy may block cross-origin HEC requests; backend test is more reliable.
+  var payload = JSON.stringify({
+    time: Date.now() / 1000,
+    host: 'kara-load-tester-ui',
+    source: 'kara-load-tester',
+    sourcetype: 'kara-load-tester:request',
+    event: { message: '[kara-load-tester] Bağlantı testi', severity: 'INFO', _source: 'settings-test' },
+  });
+  try {
+    var res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Splunk ' + token },
+      body: payload,
+    });
+    if (res.ok) {
+      result.innerHTML = '<span style="color:var(--green)">&#10003; Bağlantı başarılı (HTTP ' + res.status + ')</span>';
+    } else {
+      result.innerHTML = '<span style="color:var(--red)">&#10007; Sunucu yanıtı: HTTP ' + res.status + '</span>';
+    }
+  } catch(e) {
+    result.innerHTML = '<span style="color:var(--red)">&#10007; Bağlanamadı (CORS engellemesi olabilir): ' + esc(e.message) + '</span>';
+  }
+}
+
+if (window.location.protocol !== 'file:') {
+  fetch('/status').then(function(r){ return r.json(); }).then(handleStatus).catch(function(){});
+  (function(){ function ping(){ fetch('/ping',{method:'POST'}).catch(function(){}); } ping(); setInterval(ping,5000); })();
+}
+</script>
+</body>
+</html>
