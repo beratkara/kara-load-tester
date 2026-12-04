@@ -1,0 +1,42 @@
+version: 2
+
+project_name: kara-load-tester
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: cli
+    main: .
+    binary: kara-load-tester
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags: ["-s -w"]
+
+  - id: gui
+    main: ./cmd/gui
+    binary: kara-load-tester-gui
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - "-s -w"
+      - '{{ if eq .Os "windows" }}-H windowsgui{{ end }}'
+
+archives:
+  - id: default
+    ids: [cli, gui]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ if eq .Os \"darwin\" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [README.md, LICENSE]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc

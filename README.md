@@ -16,6 +16,71 @@ HTTP load testing tool written in Go. Runs as a CLI or opens a browser-based UI.
 - Proxy support: single proxy, or rotating pool of proxies (round-robin per request)
 - Cross-platform: Linux, macOS, Windows; GUI variant auto-opens the browser on launch
 
+## Download
+
+Prebuilt binaries for every release are on the [Releases page](https://github.com/beratkara/kara-load-tester/releases/latest). Each archive contains two programs:
+
+- `kara-load-tester`: the command-line tool
+- `kara-load-tester-gui`: starts the web UI and opens it in your browser
+
+| System | File |
+| :--- | :--- |
+| Windows (64-bit) | `kara-load-tester_<version>_windows_amd64.zip` |
+| Windows on ARM | `kara-load-tester_<version>_windows_arm64.zip` |
+| macOS (Apple Silicon, M1 and later) | `kara-load-tester_<version>_macos_arm64.tar.gz` |
+| macOS (Intel) | `kara-load-tester_<version>_macos_amd64.tar.gz` |
+| Linux (x86-64) | `kara-load-tester_<version>_linux_amd64.tar.gz` |
+| Linux (ARM64) | `kara-load-tester_<version>_linux_arm64.tar.gz` |
+
+**Windows:** unzip and double-click `kara-load-tester-gui.exe`. If SmartScreen warns about an unknown publisher, choose "More info" and then "Run anyway".
+
+**macOS:** the binaries are not signed, so remove the quarantine flag once after extracting:
+
+```bash
+tar -xzf kara-load-tester_*_macos_arm64.tar.gz
+xattr -d com.apple.quarantine kara-load-tester kara-load-tester-gui
+./kara-load-tester-gui
+```
+
+**Linux:**
+
+```bash
+tar -xzf kara-load-tester_*_linux_amd64.tar.gz
+./kara-load-tester-gui
+```
+
+Verify a download with `checksums.txt` from the same release: `sha256sum -c checksums.txt --ignore-missing`.
+
+With Go installed you can also install the CLI from source:
+
+```bash
+go install github.com/beratkara/kara-load-tester@latest
+```
+
+## Screenshots
+
+**New test:** URL, method, users, duration, plus authentication, headers, rate, ramp-up, thresholds, and proxy settings.
+
+![New test form](docs/screenshots/new-test.png)
+
+**Live progress** while a test runs:
+
+![Running test](docs/screenshots/running.png)
+
+**Results:** throughput, latency percentiles, and status codes.
+
+![Test results](docs/screenshots/results.png)
+
+**History** of past runs:
+
+![Test history](docs/screenshots/history.png)
+
+**Proxy manager** and **Settings** (SQLite, Graylog, Splunk):
+
+![Proxy manager](docs/screenshots/proxies.png)
+
+![Settings](docs/screenshots/settings.png)
+
 ## Quick start
 
 ```bash
@@ -40,6 +105,12 @@ make build-cli    # cross-platform CLI binaries
 make build-gui    # cross-platform GUI binaries (auto-opens browser)
 make build-all    # all of the above
 make release      # all binaries + release archives
+```
+
+Releases are built by GitHub Actions with [GoReleaser](https://goreleaser.com): pushing a tag such as `v1.2.0` builds every platform and publishes a GitHub release. To try the release build locally:
+
+```bash
+goreleaser release --snapshot --clean
 ```
 
 Manual cross-compilation:
